@@ -2,6 +2,7 @@ from flask import Flask, request, jsonify, send_from_directory, Response, g
 from flask_cors import CORS
 import json
 import os
+import sys
 import subprocess
 import platform
 import shutil
@@ -2889,8 +2890,11 @@ def _load_start_menu(force: bool = False) -> dict:
     Scan Start Menu .lnk files, resolve targets via WScript.Shell COM,
     return a dict keyed by normalised app name.
     Results are cached for the life of the process.
+    Windows-only; returns empty dict on other platforms.
     """
     global _START_MENU_CACHE, _START_MENU_LOADED, _START_MENU_TS
+    if sys.platform != 'win32':
+        return {}
     import time as _t
     now = _t.monotonic()
     if _START_MENU_LOADED and not force and (now - _START_MENU_TS) < _START_MENU_TTL:
@@ -3491,8 +3495,10 @@ def _populate_dynamic_tables():
     Eagerly populate _DYNAMIC_PROTOCOL and _DYNAMIC_UWP from:
     1. Get-StartApps (UWP Store apps + Steam games listed there)
     2. Steam appmanifest ACF files (games not listed in Get-StartApps)
-    Called once in a background thread at startup.
+    Called once in a background thread at startup. Windows-only.
     """
+    if sys.platform != 'win32':
+        return
     try:
         for app in _get_installed_uwp_apps():
             if app.get("is_protocol"):
@@ -3788,12 +3794,11 @@ def _end_launch(key: str):
 def _is_process_running(exe_path: str) -> bool:
     """
     True when a process of this image is running WITH a visible top-level
-    window. Headless/background instances must NOT count: the frontend's own
-    `next start` runs a windowless cmd.exe, Steam idles in the tray, the
-    shell always runs explorer.exe — treating those as "already running"
-    made the launcher report success while no window ever appeared.
+    window. Only works on Windows; returns False on other platforms.
     Cached 10s per executable basename.
     """
+    if sys.platform != 'win32':
+        return False
     base = os.path.basename(exe_path)
     if not base:
         return False
@@ -3824,7 +3829,10 @@ def _is_process_running(exe_path: str) -> bool:
 
 
 def _any_pid_has_visible_window(pids: set) -> bool:
-    """True when any of the given process ids owns a visible top-level window."""
+    """True when any of the given process ids owns a visible top-level window.
+    Windows-only; always returns False on other platforms."""
+    if sys.platform != 'win32':
+        return False
     import ctypes
     from ctypes import wintypes
     user32 = ctypes.windll.user32
@@ -3857,6 +3865,10 @@ def launch_app():
     Returns success only after the OS process was confirmed to start.
     Never opens File Explorer or the installation folder.
     """
+    # App launching is Windows-only — return a clear message on Linux/Render
+    if sys.platform != 'win32':
+        return jsonify({"error": "App launching is only available on Windows"}), 501
+
     data         = request.get_json() or {}
     app_name     = data.get("name", "").strip()
     explicit_path = data.get("path", "").strip()
@@ -4035,6 +4047,8 @@ def launch_app():
 
 @app.route('/api/apps/discover', methods=['POST'])
 def discover_app():
+    if sys.platform != 'win32':
+        return jsonify({"found": False, "kind": None, "path": None}), 200
     data     = request.get_json() or {}
     app_name = data.get("name", "").strip()
     if not app_name:
@@ -4076,11 +4090,25 @@ def search_app():
     - Scans UWP/Store installed packages via Get-AppxPackage
     - Falls back to APP_CATALOGUE for uninstalled apps with download links
     Returns installed apps first, uninstalled apps second.
+    On non-Windows platforms only the APP_CATALOGUE (uninstalled entries) is searched.
     """
     data  = request.get_json() or {}
     query = data.get("query", "").strip()
     if not query:
         return jsonify({"error": "Provide query"}), 400
+
+    # On Linux/Render: skip all Windows-specific scanning, return catalogue only
+    if sys.platform != 'win32':
+        results = []
+        for _sc, key, entry in _search_catalogue(query):
+            name, publisher, description, official_url, installer_type, store_id = entry
+            results.append({
+                "key": key, "name": name, "publisher": publisher,
+                "description": description, "official_url": official_url,
+                "installer_type": installer_type, "store_id": store_id,
+                "installed": False, "launch_key": None, "launch_method": None,
+            })
+        return jsonify({"results": results, "query": query})
 
     q_norm    = _normalise(query)
     results   = []
