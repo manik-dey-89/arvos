@@ -1,0 +1,336 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ── Google Fonts: Sora ── */
+@import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;600&display=swap');
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 222.2 84% 4.9%;
+    --card: 0 0% 100%;
+    --card-foreground: 222.2 84% 4.9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 84% 4.9%;
+    --primary: 221.2 83.2% 53.3%;
+    --primary-foreground: 210 40% 98%;
+    --secondary: 210 40% 96%;
+    --secondary-foreground: 222.2 84% 4.9%;
+    --muted: 210 40% 96%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+    --accent: 210 40% 96%;
+    --accent-foreground: 222.2 84% 4.9%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 214.3 31.8% 91.4%;
+    --input: 214.3 31.8% 91.4%;
+    --ring: 221.2 83.2% 53.3%;
+    --radius: 0.5rem;
+  }
+
+  .dark {
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+    --card: 222.2 84% 4.9%;
+    --card-foreground: 210 40% 98%;
+    --popover: 222.2 84% 4.9%;
+    --popover-foreground: 210 40% 98%;
+    --primary: 217.2 91.2% 59.8%;
+    --primary-foreground: 222.2 84% 4.9%;
+    --secondary: 217.2 32.6% 17.5%;
+    --secondary-foreground: 210 40% 98%;
+    --muted: 217.2 32.6% 17.5%;
+    --muted-foreground: 215 20.2% 65.1%;
+    --accent: 217.2 32.6% 17.5%;
+    --accent-foreground: 210 40% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 217.2 32.6% 17.5%;
+    --input: 217.2 32.6% 17.5%;
+    --ring: 224.3 76.3% 94.1%;
+  }
+}
+
+@layer base {
+  * {
+    border-color: hsl(var(--border));
+  }
+  body {
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+}
+
+@layer components {
+  .glass-morphism {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.05));
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(168, 85, 247, 0.3);
+    border-radius: 0.75rem;
+    box-shadow: 0 8px 32px rgba(168, 85, 247, 0.1);
+  }
+  
+  .gradient-text {
+    background: linear-gradient(135deg, #60a5fa, #a855f7, #ec4899, #f59e0b, #10b981);
+    background-size: 200% 200%;
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+    animation: gradient-shift 3s ease-in-out infinite;
+  }
+  
+  .hover-lift {
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  
+  .hover-lift:hover {
+    transform: translateY(-0.25rem) scale(1.02);
+    box-shadow: 0 20px 40px rgba(168, 85, 247, 0.3);
+  }
+  
+  .voice-wave {
+    animation: wave 1.5s ease-in-out infinite;
+  }
+  
+  .typing-indicator {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+  }
+  
+  .typing-indicator span {
+    width: 8px;
+    height: 8px;
+    background: #a855f7;
+    border-radius: 50%;
+    animation: typing 1.4s infinite;
+  }
+  
+  .typing-indicator span:nth-child(2) {
+    animation-delay: 0.2s;
+  }
+  
+  .typing-indicator span:nth-child(3) {
+    animation-delay: 0.4s;
+  }
+  
+  @keyframes wave {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.1); opacity: 0.8; }
+  }
+  
+  @keyframes gradient-shift {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+  }
+  
+  @keyframes typing {
+    0%, 60%, 100% { transform: translateY(0); }
+    30% { transform: translateY(-10px); }
+  }
+  
+  .animate-slide-up {
+    animation: slide-up 0.3s ease-out;
+  }
+  
+  @keyframes slide-up {
+    from { transform: translateY(20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  
+  .pulse-glow {
+    animation: pulse-glow 2s ease-in-out infinite;
+  }
+  
+  @keyframes pulse-glow {
+    0%, 100% { box-shadow: 0 0 20px rgba(147, 51, 234, 0.5); }
+    50% { box-shadow: 0 0 40px rgba(147, 51, 234, 0.8); }
+  }
+}  
+  .pulse-glow {
+    animation: pulse-glow 2s ease-in-out infinite;
+  }
+  
+  @keyframes pulse-glow {
+    0%, 100% { box-shadow: 0 0 20px rgba(147, 51, 234, 0.5); }
+    50% { box-shadow: 0 0 40px rgba(147, 51, 234, 0.8); }
+  }
+  
+  .typing-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  
+  .typing-indicator span {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #8b5cf6;
+    animation: typing 1.4s ease-in-out infinite;
+  }
+  
+  .typing-indicator span:nth-child(2) {
+    animation-delay: 0.2s;
+  }
+
+  .typing-indicator span:nth-child(3) {
+    animation-delay: 0.4s;
+  }
+
+  @keyframes typing {
+    0%, 60%, 100% { transform: translateY(0); }
+    30% { transform: translateY(-10px); }
+  }
+
+  @keyframes premium-pulse {
+    0%, 100% { 
+      background: linear-gradient(45deg, #8b5cf6, #6366f1, #8b5cf6);
+      box-shadow: 0 0 20px rgba(139, 92, 246, 0.3),
+                  0 0 40px rgba(99, 102, 241, 0.2);
+    }
+    50% { 
+      background: linear-gradient(45deg, #6366f1, #8b5cf6, #6366f1);
+      box-shadow: 0 0 30px rgba(99, 102, 241, 0.4),
+                  0 0 50px rgba(139, 92, 246, 0.3);
+    }
+  }
+
+  @keyframes premium-shift {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+
+  .premium-gradient {
+    background: linear-gradient(45deg, #8b5cf6, #a78bfa, #6366f1, #a78bfa, #8b5cf6);
+    background-size: 200% 200%;
+    animation: premium-shift 3s ease infinite;
+  }
+
+  .premium-glow {
+    box-shadow: 0 0 20px rgba(139, 92, 246, 0.3),
+                0 0 40px rgba(99, 102, 241, 0.2),
+                0 0 60px rgba(167, 139, 250, 0.1),
+                0 0 80px rgba(139, 92, 246, 0.1);
+  }
+
+  .glass-premium {
+    background: rgba(139, 92, 246, 0.1);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(99, 102, 241, 0.3);
+    box-shadow: 0 8px 32px rgba(139, 92, 246, 0.2),
+                0 0 60px rgba(99, 102, 241, 0.1);
+  }
+
+
+
+
+/* ── ARVOS Settings System additions ──────────────────────── */
+:root {
+  --arvos-accent: #a855f7;
+  --arvos-accent-rgb: 168, 85, 247;
+  --arvos-font-scale: 1;
+}
+
+/* Shell background — switched by SettingsContext JS directly on the element */
+.app-shell-bg {
+  background: linear-gradient(to bottom right, #0f172a, #4c1d95 40%, #0f172a);
+  min-height: 100vh;
+}
+
+/* ── Light mode overrides ────────────────────────────────────
+   The app uses hardcoded Tailwind dark classes everywhere.
+   When theme=light we remove the `dark` class from <html>,
+   so these rules activate and remap the dark palette to light
+   equivalents so the UI stays legible.                        */
+html:not(.dark) .app-shell-bg {
+  background: linear-gradient(to bottom right, #f0f4ff, #ede9fe 40%, #f0f4ff) !important;
+}
+
+/* Surfaces */
+html:not(.dark) .glass-morphism {
+  background: rgba(255,255,255,0.75) !important;
+  border-color: rgba(139,92,246,0.25) !important;
+  box-shadow: 0 4px 24px rgba(139,92,246,0.08) !important;
+}
+html:not(.dark) .bg-slate-900,
+html:not(.dark) .bg-slate-900\/50 {
+  background-color: #ffffff !important;
+}
+html:not(.dark) .bg-slate-800,
+html:not(.dark) .bg-slate-800\/50,
+html:not(.dark) .bg-slate-800\/30 {
+  background-color: #f1f5f9 !important;
+}
+html:not(.dark) .bg-slate-700,
+html:not(.dark) .bg-slate-700\/50 {
+  background-color: #e2e8f0 !important;
+}
+
+/* Text */
+html:not(.dark) .text-white  { color: #1e293b !important; }
+html:not(.dark) .text-slate-100 { color: #1e293b !important; }
+html:not(.dark) .text-slate-200 { color: #334155 !important; }
+html:not(.dark) .text-slate-300 { color: #475569 !important; }
+html:not(.dark) .text-slate-400 { color: #64748b !important; }
+html:not(.dark) .text-slate-500 { color: #94a3b8 !important; }
+
+/* Borders */
+html:not(.dark) .border-slate-700,
+html:not(.dark) .border-slate-700\/50,
+html:not(.dark) .border-slate-600,
+html:not(.dark) .border-slate-600\/50 {
+  border-color: #cbd5e1 !important;
+}
+
+/* Inputs & selects */
+html:not(.dark) input,
+html:not(.dark) select,
+html:not(.dark) textarea {
+  background-color: #ffffff !important;
+  color: #1e293b !important;
+  border-color: #cbd5e1 !important;
+}
+
+/* Sidebar / nav */
+html:not(.dark) nav,
+html:not(.dark) aside {
+  background: rgba(255,255,255,0.9) !important;
+  border-color: rgba(139,92,246,0.15) !important;
+}
+
+.accent-bg {
+  background-color: rgb(var(--arvos-accent-rgb));
+}
+.accent-ring {
+  box-shadow: 0 0 0 2px rgb(var(--arvos-accent-rgb));
+}
+
+/* ── ARVOS Brand CSS custom properties ── */
+:root {
+  --arvos-cyan: #00E5E8;
+  --arvos-teal: #00C8D2;
+  --arvos-navy: #06111F;
+  --arvos-obsidian: #03070D;
+  --arvos-ice: #EAFBFF;
+  --arvos-blue: #16A8FF;
+}
+
+/* ── Neon glow utility ── */
+.arvos-logo-glow {
+  filter: drop-shadow(0 0 6px #00E5E8) drop-shadow(0 0 14px #00C8D2) drop-shadow(0 0 24px rgba(0,229,232,0.4));
+}
+
+/* ── Gradient text utility ── */
+.arvos-text-gradient {
+  background: linear-gradient(90deg, #00E5E8 0%, #16A8FF 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}

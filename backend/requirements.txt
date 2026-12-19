@@ -1,0 +1,11 @@
+Flask==2.3.3
+Flask-CORS==4.0.0
+requests==2.31.0
+python-dotenv==1.0.0
+google-api-python-client==2.108.0
+google-auth>=2.23.0
+PyJWT>=2.8.0
+bcrypt>=4.0.0
+pytz>=2023.3
+kerykeion>=6.0.0
+Pillow>=10.0.0

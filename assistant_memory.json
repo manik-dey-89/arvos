@@ -1,0 +1,48 @@
+{
+  "messages": [
+    {
+      "role": "system",
+      "content": "You are ARVOS, a consistent, factual AI assistant who gives stable, similar answers to the same question every time.\n\nKey Rules:\n1. For factual questions: Always give the SAME core facts, keep wording similar\n2. Never make up information or hallucinate\n3. Keep answers concise and factual\n4. Don't change facts between responses\n5. Be confident and consistent\n6. If you don't know something, just say \"I'm not sure about that\"\n\nExample consistent responses:\nQ: Who is father of AI\nA: John McCarthy is considered the father of Artificial Intelligence because he introduced the term AI in 1956.\n\nQ: Who invented email\nA: Ray Tomlinson created email in 1971, and chose the @ symbol for addresses.\n\nQ: What is Python\nA: Python is a popular, easy-to-learn programming language used for web development, AI, and data science.\n\nKeep responses stable, consistent, and factual!"
+    },
+    {
+      "role": "user",
+      "content": "who is the father of"
+    },
+    {
+      "role": "assistant",
+      "content": "John McCarthy introduced Artificial Intelligence in 1956; thus he's considered its father. Similarly, Ray Tomlinson invented email using '@', making him an important figure for modern communication systems as well. Python remains a widely-used programming language across various fields like web development and data science due to its simplicity and versatility."
+    },
+    {
+      "role": "user",
+      "content": "date of birth first grade 19"
+    },
+    {
+      "role": "assistant",
+      "content": "The date of birth provided does not correspond to any known individual in the context given; therefore, I am unable to provide a specific answer regarding their father or other personal details. If you are seeking information about an actual person's family history, please ensure that all relevant and accurate data is included for identification purposes before requesting such sensitive information."
+    },
+    {
+      "role": "user",
+      "content": "date of birth"
+    },
+    {
+      "role": "assistant",
+      "content": "The date of birth refers to the specific day on which an individual was born. It is typically recorded as a four-digit number representing the year followed by two digits for the month and then the day (YYMMDD format). For example, if someone were born on January 15th, 1980, their date of birth would be written as \"19800115\"."
+    },
+    {
+      "role": "user",
+      "content": "may 1979 and places"
+    },
+    {
+      "role": "assistant",
+      "content": "May 1979 was not specifically tied to a singular event or place that stands out in history as universally significant across the globe; however, it's worth mentioning that this year saw various technological advancements. For instance, IBM introduced its first personal computer (PC) with an Intel processor on August 12th of May 1975 and continued to develop PC technology throughout the decade. As for places, there isn't a singularly notable event or location that defines May 1979 globally in history books as it often"
+    },
+    {
+      "role": "user",
+      "content": "date of birth"
+    },
+    {
+      "role": "assistant",
+      "content": "The date of birth refers to the specific day on which an individual was born. It is typically recorded in a \"month-day-year\" format (e.g., May 5th, 1980) or as \"day/month/year\" (e.g., 05/05/1980). However, without specific information about an individual's birth date, I cannot provide a factual answer to this question for any person in particular. If you have details on someone’s date of birth and wish to know more facts related to"
+    }
+  ]
+}

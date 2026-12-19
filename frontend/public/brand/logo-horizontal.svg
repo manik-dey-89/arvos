@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1680 1000" fill="none" role="img" aria-label="ARVOS AI Assistant horizontal logo">
+  <defs>
+    <linearGradient id="stroke-grad-main" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%"   stop-color="#EAFBFF" />
+      <stop offset="28%"  stop-color="#00E5E8" />
+      <stop offset="70%"  stop-color="#00C8D2" />
+      <stop offset="100%" stop-color="#16A8FF" />
+    </linearGradient>
+    <linearGradient id="hex-grad" x1="20%" y1="15%" x2="80%" y2="85%">
+      <stop offset="0%"   stop-color="#00E5E8" />
+      <stop offset="50%"  stop-color="#00C8D2" />
+      <stop offset="100%" stop-color="#16A8FF" />
+    </linearGradient>
+    <linearGradient id="beam-grad" x1="20%" y1="78%" x2="85%" y2="32%">
+      <stop offset="0%"   stop-color="#00E5E8" />
+      <stop offset="45%"  stop-color="#EAFBFF" />
+      <stop offset="100%" stop-color="#00E5E8" />
+    </linearGradient>
+    <filter id="cyan-glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="12" result="blur1" />
+      <feGaussianBlur in="SourceGraphic" stdDeviation="4"  result="blur2" />
+      <feMerge>
+        <feMergeNode in="blur1" />
+        <feMergeNode in="blur2" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+    <filter id="ambient-glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="24" result="wideBlur" />
+      <feColorMatrix in="wideBlur" type="matrix"
+        values="0 0 0 0 0  0 0 0 0 0.898  0 0 0 0 0.910  0 0 0 0.45 0" result="coloredBlur" />
+      <feMerge>
+        <feMergeNode in="coloredBlur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <g filter="url(#ambient-glow)">
+    <path d="M 412 152 L 182 284 Q 152 302 152 336 L 152 664 Q 152 686 166 702"
+          fill="none" stroke="url(#hex-grad)" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" filter="url(#cyan-glow)" />
+    <path d="M 588 152 L 818 284 Q 848 302 848 336 L 848 664 Q 848 686 834 702"
+          fill="none" stroke="url(#hex-grad)" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" filter="url(#cyan-glow)" />
+    <path d="M 310 784 L 474 878 Q 500 892 526 878 L 690 784"
+          fill="none" stroke="url(#hex-grad)" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" filter="url(#cyan-glow)" />
+    <path d="M 218 625 L 454 142 Q 500 72 546 142 L 656 376"
+          fill="none" stroke="url(#stroke-grad-main)" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" filter="url(#cyan-glow)" />
+    <path d="M 692 454 L 802 688 Q 834 756 778 784 Q 722 810 688 742 L 580 510"
+          fill="none" stroke="url(#stroke-grad-main)" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" filter="url(#cyan-glow)" />
+    <path d="M 392 536 L 500 318 L 566 458"
+          fill="none" stroke="url(#stroke-grad-main)" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" filter="url(#cyan-glow)" />
+    <path d="M 366 632 L 310 744 Q 278 808 220 782 Q 166 756 206 694 Q 222 672 254 654"
+          fill="none" stroke="url(#stroke-grad-main)" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" filter="url(#cyan-glow)" />
+    <line x1="230" y1="668" x2="836" y2="318" stroke="url(#beam-grad)" stroke-width="20" stroke-linecap="round" filter="url(#cyan-glow)" />
+    <circle cx="500" cy="512" r="34" fill="#06111F" stroke="#EAFBFF" stroke-width="14" filter="url(#cyan-glow)" />
+    <circle cx="500" cy="512" r="22" fill="#00E5E8" opacity="0.9" />
+    <path d="M 218 625 L 454 142 Q 500 72 546 142 L 656 376" fill="none" stroke="#EAFBFF" stroke-width="6" stroke-linecap="round" opacity="0.85" />
+    <path d="M 692 454 L 802 688 Q 834 756 778 784 Q 722 810 688 742 L 580 510" fill="none" stroke="#EAFBFF" stroke-width="6" stroke-linecap="round" opacity="0.85" />
+    <path d="M 392 536 L 500 318 L 566 458" fill="none" stroke="#EAFBFF" stroke-width="5" stroke-linecap="round" opacity="0.85" />
+    <path d="M 366 632 L 310 744 Q 278 808 220 782 Q 166 756 206 694 Q 222 672 254 654" fill="none" stroke="#EAFBFF" stroke-width="6" stroke-linecap="round" opacity="0.85" />
+    <line x1="230" y1="668" x2="836" y2="318" stroke="#EAFBFF" stroke-width="7" stroke-linecap="round" opacity="0.95" />
+    <circle cx="500" cy="512" r="26" fill="#00E5E8" stroke="#EAFBFF" stroke-width="6" />
+  </g>
+
+  <g font-family="Sora, sans-serif" fill="#00E5E8">
+    <text x="1060" y="580" font-size="300" font-weight="700" letter-spacing="30">ARVOS</text>
+  </g>
+</svg>

@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+  <!--
+    ARVOS favicon — same exact paths as the master emblem but with:
+    - Solid deep-navy background (visible on any browser chrome)
+    - Stroke widths boosted so the mark reads at 16–32px tab size
+    - Glow filters kept for mid-size renders (32px+)
+  -->
+  <defs>
+    <radialGradient id="fv-bg" cx="50%" cy="50%" r="70%">
+      <stop offset="0%"   stop-color="#06111F" />
+      <stop offset="65%"  stop-color="#040B14" />
+      <stop offset="100%" stop-color="#03070D" />
+    </radialGradient>
+    <linearGradient id="fv-main" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%"   stop-color="#EAFBFF" />
+      <stop offset="28%"  stop-color="#00E5E8" />
+      <stop offset="70%"  stop-color="#00C8D2" />
+      <stop offset="100%" stop-color="#16A8FF" />
+    </linearGradient>
+    <linearGradient id="fv-hex" x1="20%" y1="15%" x2="80%" y2="85%">
+      <stop offset="0%"   stop-color="#00E5E8" />
+      <stop offset="50%"  stop-color="#00C8D2" />
+      <stop offset="100%" stop-color="#16A8FF" />
+    </linearGradient>
+    <linearGradient id="fv-beam" x1="20%" y1="78%" x2="85%" y2="32%">
+      <stop offset="0%"   stop-color="#00E5E8" />
+      <stop offset="45%"  stop-color="#EAFBFF" />
+      <stop offset="100%" stop-color="#00E5E8" />
+    </linearGradient>
+    <filter id="fv-glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="10" result="b1" />
+      <feGaussianBlur in="SourceGraphic" stdDeviation="3"  result="b2" />
+      <feMerge>
+        <feMergeNode in="b1" />
+        <feMergeNode in="b2" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Solid background — REQUIRED so the icon is visible on browser tabs -->
+  <rect width="1000" height="1000" fill="url(#fv-bg)" rx="120" />
+
+  <!-- All paths identical to master emblem, strokes thickened for small sizes -->
+  <g filter="url(#fv-glow)">
+    <!-- Hex frame: left -->
+    <path d="M 412 152 L 182 284 Q 152 302 152 336 L 152 664 Q 152 686 166 702"
+          fill="none" stroke="url(#fv-hex)" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Hex frame: right -->
+    <path d="M 588 152 L 818 284 Q 848 302 848 336 L 848 664 Q 848 686 834 702"
+          fill="none" stroke="url(#fv-hex)" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Hex frame: bottom -->
+    <path d="M 310 784 L 474 878 Q 500 892 526 878 L 690 784"
+          fill="none" stroke="url(#fv-hex)" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- A: outer left leg -->
+    <path d="M 218 625 L 454 142 Q 500 72 546 142 L 656 376"
+          fill="none" stroke="url(#fv-main)" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- A: outer right leg + foot loop -->
+    <path d="M 692 454 L 802 688 Q 834 756 778 784 Q 722 810 688 742 L 580 510"
+          fill="none" stroke="url(#fv-main)" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- A: inner triangle -->
+    <path d="M 392 536 L 500 318 L 566 458"
+          fill="none" stroke="url(#fv-main)" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- A: bottom-left foot curve -->
+    <path d="M 366 632 L 310 744 Q 278 808 220 782 Q 166 756 206 694 Q 222 672 254 654"
+          fill="none" stroke="url(#fv-main)" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Diagonal beam -->
+    <line x1="230" y1="668" x2="836" y2="318"
+          stroke="url(#fv-beam)" stroke-width="28" stroke-linecap="round"/>
+    <!-- Node: dark ring -->
+    <circle cx="500" cy="512" r="38" fill="#06111F" stroke="#EAFBFF" stroke-width="18"/>
+    <!-- Node: inner fill -->
+    <circle cx="500" cy="512" r="24" fill="#00E5E8" opacity="0.9"/>
+  </g>
+
+  <!-- White highlight overlays for neon tube effect -->
+  <path d="M 218 625 L 454 142 Q 500 72 546 142 L 656 376"
+        fill="none" stroke="#EAFBFF" stroke-width="8" stroke-linecap="round" opacity="0.85"/>
+  <path d="M 692 454 L 802 688 Q 834 756 778 784 Q 722 810 688 742 L 580 510"
+        fill="none" stroke="#EAFBFF" stroke-width="8" stroke-linecap="round" opacity="0.85"/>
+  <path d="M 392 536 L 500 318 L 566 458"
+        fill="none" stroke="#EAFBFF" stroke-width="7" stroke-linecap="round" opacity="0.85"/>
+  <path d="M 366 632 L 310 744 Q 278 808 220 782 Q 166 756 206 694 Q 222 672 254 654"
+        fill="none" stroke="#EAFBFF" stroke-width="8" stroke-linecap="round" opacity="0.85"/>
+  <line x1="230" y1="668" x2="836" y2="318"
+        stroke="#EAFBFF" stroke-width="9" stroke-linecap="round" opacity="0.95"/>
+  <circle cx="500" cy="512" r="28" fill="#00E5E8" stroke="#EAFBFF" stroke-width="8"/>
+</svg>

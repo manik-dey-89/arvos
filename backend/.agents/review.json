@@ -1,0 +1,8 @@
+{
+  "verdict": "CHANGES_REQUESTED",
+  "findings": [
+    "add_message ownership bypass (backend/main.py line 3742): the guard `if conv[\"user_id\"] != uid and conv[\"user_id\"] != 'guest'` allows any authenticated user to POST messages into any conversation whose user_id is 'guest'. Those conversations remain readable by all future guest-identity requests, and two authenticated users can inject into the same guest conversation pool. Fix: change the condition to `if conv[\"user_id\"] != uid` and perform guest migration at login time via the existing /api/auth/migrate-guest endpoint.",
+    "Duplicate mount useEffect in ChatInterface.tsx (lines 111-122): the identical useEffect with [] dependency appears twice. On every fresh render where LS_CONV_KEY is absent, both effects fire concurrently, issuing two POST /api/conversations requests simultaneously. Each creates a new empty conversation in the DB; the second overwrites activeConvId and LS_CONV_KEY, leaving the first as an orphan. Over repeated logins users accumulate phantom empty conversations. Fix: delete one of the two identical useEffect blocks."
+  ],
+  "reviewDoc": "e:\\My Programming File\\MS Visual Studio Code\\AARIEES_AI_Assistant_MARK_I\\backend\\.agents\\review.md"
+}

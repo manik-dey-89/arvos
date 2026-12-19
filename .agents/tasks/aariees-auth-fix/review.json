@@ -1,0 +1,11 @@
+{
+  "verdict": "CHANGES_REQUESTED",
+  "findings": [
+    "google_id stores raw token, not sub claim — auth_google() saves google_token[:200] into the google_id UNIQUE column. Google ID tokens rotate on every sign-in, causing IntegrityError failures for returning users. Store idinfo[\"sub\"] instead.",
+    "Google One-Tap fallback is silent — when One-Tap is suppressed (isNotDisplayed/isSkippedMoment), setLoading(false) is called and no button or error is shown. Add a renderButton call or a user-visible message.",
+    "NEXT_PUBLIC_API_URL not applied to 15 components — page.tsx, ChatHistory, ChatInterface, VoiceAssistant variants, AstrologyMode, AppLauncher, FileUploadPanel, FileScanner, EmergencyFinder, FolderPermissions, MediaControls, NewsWidget, WeatherWidget, SpotifyPlayer, and ImageGeneratorPanel all still hardcode http://localhost:5000.",
+    "JWT_SECRET placeholder not validated at startup — the guard silently generates an ephemeral secret and continues rather than refusing to start, invalidating all sessions on restart without warning.",
+    "Auth bypass when GOOGLE_CLIENT_ID is unconfigured — without a configured GOOGLE_CLIENT_ID, any caller can supply an arbitrary email and receive a valid session JWT. Surface this at startup, not just at first Google auth request."
+  ],
+  "reviewDoc": "e:\\My Programming File\\MS Visual Studio Code\\AARIEES_AI_Assistant_MARK_I\\.agents\\tasks\\aariees-auth-fix\\review.md"
+}

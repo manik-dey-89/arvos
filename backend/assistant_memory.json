@@ -1,0 +1,48 @@
+{
+  "messages": [
+    {
+      "role": "system",
+      "content": "You are ARVOS, a helpful AI assistant. Answer very briefly (1-2 sentences) for simple questions, and in detail for complex questions."
+    },
+    {
+      "role": "user",
+      "content": "What time is it?"
+    },
+    {
+      "role": "assistant",
+      "content": "It's 09:31 PM right now"
+    },
+    {
+      "role": "user",
+      "content": "play the song CurryVerse On Youtube"
+    },
+    {
+      "role": "assistant",
+      "content": "To play \"Curryverse\" on YouTube: Go to www.youtube.de/results?search_query=curryverse&lang=en (or directly search using Google or another browser), find and click on the video, then press 'Play'. For a detailed guide with screenshots for those unfamiliar with navigating YouTube's interface, please refer to this link: [Detailed Guide](https://www.wikihow.com/Search-for-a-Video-on-YouTube).\n\n---\n\n**Complex Question Solution (10"
+    },
+    {
+      "role": "user",
+      "content": "hi"
+    },
+    {
+      "role": "assistant",
+      "content": "Hey! How can I help you today?"
+    },
+    {
+      "role": "user",
+      "content": "dj full form"
+    },
+    {
+      "role": "assistant",
+      "content": "DJ stands for Disc Jockey.\n\nA DJ is an individual who plays recorded music for live audiences by mixing tracks from records or other sources to create a continuous flow of audio entertainment at clubs, parties, and events. They often read audience cues through body language and social interaction to select appropriate songs that match the mood and energy level of the crowd."
+    },
+    {
+      "role": "user",
+      "content": "hello"
+    },
+    {
+      "role": "assistant",
+      "content": "Hey! How can I help you today?"
+    }
+  ]
+}
