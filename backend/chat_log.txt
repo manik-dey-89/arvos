@@ -507,3 +507,15 @@ CAPABILITIES YOU CAN TELL USERS ABOUT:
 [2026-12-19 13:12:12] User: Hello
 [2026-12-19 13:12:12] AI: Hey! How can I help you today?
 
+[2026-12-19 15:45:17] User: Oh
+[2026-12-19 15:45:17] AI: Hello! How can I assist you today? Remember that my capabilities are based on pre-existing knowledge and data up to my last update. If you're asking about something recent, like a news event or weather forecast, please let me know the specifics so we can ensure the information is current.
+
+[2026-12-19 15:45:42] User: Time to
+[2026-12-19 15:45:42] AI: I hope you're having an excellent day! If it's time for anything particular, such as a meeting or appointment, I'd be happy to help you organize your schedule. Just let me know what needs to happen next.
+
+[2026-12-19 15:45:51] User: What is your name
+[2026-12-19 15:45:51] AI: I'm ARVOS — your AI assistant. I can have conversations, answer questions, search the web, control apps, scan files, play media and more.
+
+[2026-12-19 15:46:17] User: Who is the prime minister of India
+[2026-12-19 15:46:17] AI: As of my last update, Narendra Modi is serving as the Prime Minister of India. He took office for his second term on May 30, 2019. If you need current information that's beyond my training data, please check the latest sources or I can look up recent developments if required.
+
