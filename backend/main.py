@@ -390,13 +390,38 @@ def should_search_web(message: str) -> bool:
     if any(t in msg for t in search_triggers):
         return True
 
+    # Political / government roles — these change and need live data
+    political_triggers = [
+        "cm of", "chief minister of", "chief minister",
+        "prime minister of", "pm of",
+        "president of", "governor of",
+        "minister of", "secretary of",
+        "mayor of", "chairman of",
+        "mla of", "mp of",
+        "who is the cm", "who is cm",
+        "who is the chief minister",
+        "who is the prime minister",
+        "who is the president",
+        "who is the governor",
+        "who leads", "who heads",
+        "ruling party", "in power",
+        "current government", "current leader",
+        "wb cm", "wb chief minister",
+        "bengal cm", "bengal chief minister",
+    ]
+    if any(t in msg for t in political_triggers):
+        return True
+
     # Questions about specific entities that change over time
     entity_patterns = [
         r"\b(ceo|president|prime minister|leader|head)\b.*\bof\b",
+        r"\b(cm|chief\s+minister|governor|mayor|minister)\b",
         r"\blatest\b",
         r"\b(20\d\d)\b",        # year mentions
         r"\bversion\b.*\bof\b",
         r"\bnew\b.*\b(movie|show|game|album|phone|car)\b",
+        r"\bwho\s+is\s+(the\s+)?(cm|pm|ceo|cto|coo|head|leader|president|governor|minister|mayor)\b",
+        r"\bwho\s+(runs|leads|governs|controls|heads)\b",
     ]
     for pat in entity_patterns:
         if re.search(pat, msg):
