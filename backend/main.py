@@ -538,7 +538,7 @@ def _ollama_available() -> bool:
 
 # ── Groq (cloud fallback) ───────────────────────────────────────
 GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions"
-GROQ_DEFAULT_MODEL = "llama3-8b-8192"   # fast, free, good quality
+GROQ_DEFAULT_MODEL = "qwen/qwen3.8-27b"   # active Groq model — fast, free, strong
 
 def call_groq_stream(messages: list, model: str = GROQ_DEFAULT_MODEL):
     """
