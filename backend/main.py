@@ -2819,8 +2819,15 @@ def open_local_file():
 # ─────────────────────────────────────────────────────────────────
 
 import re as _re
-import winreg as _winreg
 import json as _json
+
+# winreg is Windows-only — guard so the backend starts on Linux (Render)
+try:
+    import winreg as _winreg
+    _WINREG_AVAILABLE = True
+except ImportError:
+    _winreg = None          # type: ignore[assignment]
+    _WINREG_AVAILABLE = False
 
 # ── Start Menu shortcut cache ──────────────────────────────────────────────────
 # Populated once per process, refreshed every 10 minutes so app-update changes
@@ -3146,6 +3153,8 @@ APP_CATALOGUE = {
 
 def _get_installed_win32_apps() -> list:
     """Return list of dicts {name, name_lower, location, launch_exe} for all Win32 installed apps."""
+    if not _WINREG_AVAILABLE:
+        return []   # not on Windows (e.g. Linux/Render)
     apps, seen = [], set()
     hives = [
         (_winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"),
@@ -3280,6 +3289,8 @@ def _lookup_app_path(exe_name: str) -> str:
     """
     if not exe_name:
         return ""
+    if not _WINREG_AVAILABLE:
+        return ""   # not on Windows (e.g. Linux/Render)
     if not exe_name.lower().endswith(".exe"):
         exe_name += ".exe"
     for hive, sub in (
