@@ -1,17 +1,17 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  experimental: {
-    appDir: true,
-  },
   images: {
-    domains: ['localhost'],
+    domains: ['localhost', 'render.com', 'onrender.com'],
+    remotePatterns: [
+      { protocol: 'https', hostname: '**.onrender.com' },
+      { protocol: 'https', hostname: '**.render.com' },
+    ],
   },
   env: {
     CUSTOM_KEY: process.env.CUSTOM_KEY || '',
   },
   webpack: (config, { isServer }) => {
     if (!isServer) {
-      // face-api.js depends on node-only packages — tell webpack to ignore them in browser builds
       config.resolve = config.resolve || {}
       config.resolve.fallback = config.resolve.fallback || {}
       config.resolve.fallback.fs = false
@@ -24,7 +24,6 @@ const nextConfig = {
       config.resolve.fallback.url = false
     }
     if (isServer) {
-      // Mark face-api.js as external on server (it's dynamically imported in browser only)
       config.externals = config.externals || []
       config.externals.push({
         'face-api.js': 'commonjs face-api.js',

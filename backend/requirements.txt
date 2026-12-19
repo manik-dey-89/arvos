@@ -9,3 +9,4 @@ bcrypt>=4.0.0
 pytz>=2023.3
 kerykeion>=6.0.0
 Pillow>=10.0.0
+gunicorn==21.2.0

@@ -35,7 +35,14 @@ logger.info(f"[ARVOS] Stability AI:    {'ENABLED' if _stab_ok else 'DISABLED (ST
 logger.info(f"[ARVOS] Groq fallback:   {'ENABLED' if _groq_ok else 'DISABLED (GROQ_API_KEY not set)'}")
 
 app = Flask(__name__)
-CORS(app, origins=[os.getenv('FRONTEND_URL', 'http://localhost:3000'), 'http://127.0.0.1:3000'], supports_credentials=True)
+# Allow both local dev and deployed frontend origins
+_allowed_origins = [
+    os.getenv('FRONTEND_URL', 'http://localhost:3000'),
+    'http://localhost:3000',
+    'http://127.0.0.1:3000',
+]
+# Also allow any *.onrender.com origin for Render deployments
+CORS(app, origins=_allowed_origins, supports_credentials=True)
 
 # ── Universal activity recording ────────────────────────────────
 # Every significant API operation (success AND failure) is written to
@@ -7156,19 +7163,5 @@ if __name__ == '__main__':
     # background so they are ready before the first search query arrives.
     threading.Thread(target=_populate_dynamic_tables, daemon=True).start()
 
-    app.run(host='0.0.0.0', port=5000, debug=False)
-
-    print("\n[INFO] New endpoints available:")
-    print("   POST /api/apps/launch      — Launch OS applications")
-    print("   POST /api/apps/discover    — Check if an app is installed")
-    print("   POST /api/files/scan       — Extract & summarize file content")
-    print("   GET  /api/files/search     — Search files in authorized folders")
-    print("   POST /api/files/open       — Open a local file")
-    print("   GET  /api/folders          — List authorized folders")
-    print("   POST /api/folders          — Add authorized folder")
-    print("   DELETE /api/folders        — Remove authorized folder")
-    print("   GET  /api/news             — Real-time news (NewsAPI)")
-    print("   GET  /api/youtube/search   — YouTube video search")
-    print("   Frontend: http://localhost:5000/api/chat")
-    print("=" * 60)
-    app.run(host='0.0.0.0', port=5000, debug=False)
+    port = int(os.environ.get('PORT', 5000))
+    app.run(host='0.0.0.0', port=port, debug=False)
