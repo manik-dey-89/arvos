@@ -35,14 +35,29 @@ logger.info(f"[ARVOS] Stability AI:    {'ENABLED' if _stab_ok else 'DISABLED (ST
 logger.info(f"[ARVOS] Groq fallback:   {'ENABLED' if _groq_ok else 'DISABLED (GROQ_API_KEY not set)'}")
 
 app = Flask(__name__)
-# Allow both local dev and deployed frontend origins
-_allowed_origins = [
-    os.getenv('FRONTEND_URL', 'http://localhost:3000'),
-    'http://localhost:3000',
-    'http://127.0.0.1:3000',
-]
-# Also allow any *.onrender.com origin for Render deployments
-CORS(app, origins=_allowed_origins, supports_credentials=True)
+
+def _cors_origin_allowed(origin):
+    """Allow localhost dev origins and any onrender.com subdomain."""
+    if not origin:
+        return False
+    allowed = [
+        'http://localhost:3000',
+        'http://127.0.0.1:3000',
+        os.getenv('FRONTEND_URL', ''),
+    ]
+    if origin in allowed:
+        return True
+    # Allow any Render deployment URL automatically
+    if origin.endswith('.onrender.com'):
+        return True
+    return False
+
+CORS(app,
+     origins=_cors_origin_allowed,
+     supports_credentials=True,
+     allow_headers=["Content-Type", "Authorization"],
+     methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"]
+)
 
 # ── Universal activity recording ────────────────────────────────
 # Every significant API operation (success AND failure) is written to
