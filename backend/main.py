@@ -28,9 +28,11 @@ logger = logging.getLogger(__name__)
 # Log key load status immediately so it's visible whether run via __main__ or gunicorn
 _cf_ok  = bool(os.getenv("CF_ACCOUNT_ID","").strip() and os.getenv("CF_API_TOKEN","").strip())
 _stab_ok = bool(os.getenv("STABILITY_API_KEY","").strip())
+_groq_ok = bool(os.getenv("GROQ_API_KEY","").strip())
 logger.info(f"[ARVOS] Loaded .env from: {_BACKEND_ENV}")
 logger.info(f"[ARVOS] Cloudflare FLUX: {'ENABLED' if _cf_ok else 'DISABLED (CF_ACCOUNT_ID / CF_API_TOKEN not set)'}")
 logger.info(f"[ARVOS] Stability AI:    {'ENABLED' if _stab_ok else 'DISABLED (STABILITY_API_KEY not set)'}")
+logger.info(f"[ARVOS] Groq fallback:   {'ENABLED' if _groq_ok else 'DISABLED (GROQ_API_KEY not set)'}")
 
 app = Flask(__name__)
 CORS(app, origins=[os.getenv('FRONTEND_URL', 'http://localhost:3000'), 'http://127.0.0.1:3000'], supports_credentials=True)
@@ -518,6 +520,144 @@ def call_ollama_stream(messages: list, model: str = 'phi3:mini'):
         yield " [Could not reach Ollama. Make sure it's running with `ollama serve`.]"
 
 
+def _ollama_available() -> bool:
+    """Quick check: is local Ollama reachable?"""
+    try:
+        r = requests.get("http://localhost:11434/api/tags", timeout=2)
+        return r.status_code == 200
+    except Exception:
+        return False
+
+
+# ── Groq (cloud fallback) ───────────────────────────────────────
+GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions"
+GROQ_DEFAULT_MODEL = "llama3-8b-8192"   # fast, free, good quality
+
+def call_groq_stream(messages: list, model: str = GROQ_DEFAULT_MODEL):
+    """
+    Yields token strings from Groq's OpenAI-compatible streaming API.
+    Used automatically when Ollama is unreachable (e.g. on Render).
+    """
+    api_key = os.getenv("GROQ_API_KEY", "").strip()
+    if not api_key:
+        yield " [Groq API key not configured. Set GROQ_API_KEY in your .env file.]"
+        return
+
+    headers = {
+        "Content-Type": "application/json",
+        "Authorization": f"Bearer {api_key}",
+    }
+    payload = {
+        "model": model,
+        "messages": messages,
+        "stream": True,
+        "max_tokens": 1024,
+        "temperature": 0.7,
+    }
+    try:
+        with requests.post(
+            GROQ_API_URL,
+            json=payload,
+            headers=headers,
+            stream=True,
+            timeout=60,
+        ) as resp:
+            if resp.status_code != 200:
+                err = resp.text[:200]
+                logger.error(f"Groq error {resp.status_code}: {err}")
+                yield f" [Groq error {resp.status_code}: {err}]"
+                return
+            for line in resp.iter_lines():
+                if not line:
+                    continue
+                decoded = line.decode("utf-8") if isinstance(line, bytes) else line
+                if not decoded.startswith("data:"):
+                    continue
+                raw = decoded[5:].strip()
+                if raw == "[DONE]":
+                    break
+                try:
+                    obj = json.loads(raw)
+                    delta = obj.get("choices", [{}])[0].get("delta", {})
+                    content = delta.get("content", "")
+                    if content:
+                        yield content
+                except Exception:
+                    continue
+    except requests.exceptions.Timeout:
+        yield " [Groq timed out. Please try again.]"
+    except Exception as e:
+        logger.error(f"Groq stream error: {e}")
+        yield f" [Groq error: {e}]"
+
+
+def call_groq_sync(messages: list, model: str = GROQ_DEFAULT_MODEL) -> str:
+    """
+    Non-streaming Groq call. Returns full response string.
+    Used for summarization and image analysis fallbacks.
+    """
+    api_key = os.getenv("GROQ_API_KEY", "").strip()
+    if not api_key:
+        return ""
+    headers = {
+        "Content-Type": "application/json",
+        "Authorization": f"Bearer {api_key}",
+    }
+    payload = {
+        "model": model,
+        "messages": messages,
+        "stream": False,
+        "max_tokens": 1024,
+        "temperature": 0.5,
+    }
+    try:
+        resp = requests.post(GROQ_API_URL, json=payload, headers=headers, timeout=60)
+        if resp.status_code == 200:
+            return resp.json().get("choices", [{}])[0].get("message", {}).get("content", "").strip()
+        logger.error(f"Groq sync error {resp.status_code}: {resp.text[:200]}")
+        return ""
+    except Exception as e:
+        logger.error(f"Groq sync error: {e}")
+        return ""
+
+
+def call_llm_stream(messages: list, model: str = 'phi3:mini'):
+    """
+    Smart dispatcher: tries Ollama first (local), falls back to Groq (cloud).
+    This is the single entry point all chat/voice code should call.
+    """
+    if _ollama_available():
+        logger.info("[LLM] Using Ollama (local)")
+        yield from call_ollama_stream(messages, model=model)
+    else:
+        logger.info("[LLM] Ollama unavailable — falling back to Groq")
+        yield from call_groq_stream(messages)
+
+
+def call_llm_sync(messages: list, model: str = 'phi3:mini') -> str:
+    """
+    Non-streaming version of call_llm_stream.
+    Used for summarization, image analysis, title generation etc.
+    """
+    if _ollama_available():
+        try:
+            resp = requests.post(
+                "http://localhost:11434/api/chat",
+                json={
+                    "model": model,
+                    "messages": messages,
+                    "stream": False,
+                    "options": {"num_predict": 400, "temperature": 0.5},
+                },
+                timeout=60,
+            )
+            if resp.status_code == 200:
+                return resp.json().get("message", {}).get("content", "").strip()
+        except Exception as e:
+            logger.warning(f"Ollama sync failed, falling back to Groq: {e}")
+    return call_groq_sync(messages)
+
+
 # ── Call cloud LLM (OpenAI-compatible SSE) ─────────────────────
 def call_cloud_stream(messages: list, endpoint: str, api_key: str, model: str = 'phi3:mini'):
     """
@@ -568,12 +708,14 @@ def generate_completion_stream(messages: list, user_id: str = 'guest'):
     """
     Dispatch to local Ollama or cloud LLM based on user settings.
     Uses localProcessing flag and llmApiEndpoint to decide.
+    Falls back to Groq automatically when Ollama is unreachable.
     """
     s = get_settings(user_id)
     model = s.get('llmModel', 'phi3:mini') or 'phi3:mini'
     use_local = s.get('localProcessing', True) or not s.get('llmApiEndpoint', '').strip()
     if use_local:
-        return call_ollama_stream(messages, model=model)
+        # call_llm_stream handles Ollama→Groq fallback automatically
+        return call_llm_stream(messages, model=model)
     else:
         return call_cloud_stream(messages, s['llmApiEndpoint'], s.get('llmApiKey', ''), model)
 
@@ -4164,7 +4306,7 @@ def extract_file_content(file_path: str, mime_type: str) -> dict:
 
 
 def summarize_with_ollama(content: str, filename: str) -> str:
-    """Ask Ollama to summarize extracted file content."""
+    """Ask LLM to summarize extracted file content. Uses Ollama locally, Groq on cloud."""
     truncated = content[:4000] if len(content) > 4000 else content
     prompt = (
         f"Summarize the following content from '{filename}'. "
@@ -4173,21 +4315,11 @@ def summarize_with_ollama(content: str, filename: str) -> str:
         f"3) Important information or data found.\n\n"
         f"Content:\n{truncated}"
     )
-    try:
-        resp = requests.post(
-            "http://localhost:11434/api/chat",
-            json={
-                "model": "phi3:mini",
-                "messages": [{"role": "user", "content": prompt}],
-                "stream": False,
-                "options": {"num_predict": 300, "temperature": 0.3}
-            },
-            timeout=60
-        )
-        if resp.status_code == 200:
-            return resp.json().get("message", {}).get("content", "").strip()
-    except Exception as e:
-        logger.error(f"Ollama summarization error: {e}")
+    messages = [{"role": "user", "content": prompt}]
+    result = call_llm_sync(messages)
+    if result:
+        return result
+    return f"Could not summarize '{filename}' — AI backend unavailable."
     return ""
 
 
@@ -5250,13 +5382,13 @@ def analyze_image_with_ollama(image_b64: str, mime_type: str, question: str = ""
     ]
 
     try:
-        response_text = "".join(call_ollama_stream(messages))
+        response_text = "".join(call_llm_stream(messages))
         if response_text.strip():
-            prefix = "[Analyzed from image metadata \u2014 full vision model (llava) is still loading]\n\n"
-            logger.info("Image analyzed via Pillow metadata + phi3:mini")
+            prefix = "[Analyzed from image metadata — full vision model (llava) is still loading]\n\n"
+            logger.info("Image analyzed via Pillow metadata + LLM")
             return prefix + response_text.strip()
     except Exception as e:
-        logger.error(f"phi3:mini image analysis failed: {e}")
+        logger.error(f"LLM image analysis failed: {e}")
 
     # Last resort: return the raw extracted info
     return f"I analyzed your image and found:\n\n{image_description}"
@@ -5574,7 +5706,7 @@ def _analyze_file_with_ai(extracted: dict, filename: str, question: str, ftype: 
         {"role": "system", "content": SYSTEM_PROMPT_WITH_TIME()},
         {"role": "user",   "content": prompt},
     ]
-    response = "".join(call_ollama_stream(messages))
+    response = "".join(call_llm_stream(messages))
     return response.strip() or f"I processed '{filename}' but couldn't generate a summary. Try asking a specific question."
 
 
@@ -6353,7 +6485,7 @@ Planetary Positions:
 
     def generate():
         full = ""
-        for token in call_ollama_stream(messages):
+        for token in call_llm_stream(messages):
             full += token
             yield f"data: {json.dumps({'content': token, 'done': False})}\n\n"
 
@@ -6977,10 +7109,15 @@ if __name__ == '__main__':
     except requests.exceptions.Timeout:
         print("[WARNING] Ollama connection timeout (will retry during requests)")
     except Exception as e:
-        print(f"[ERROR] Cannot connect to Ollama: {e}")
-        print("   Make sure Ollama is running: ollama serve")
+        print(f"[INFO] Ollama not running locally — Groq cloud fallback will handle AI requests")
 
-    # Report API key status
+    # Report Groq fallback status
+    groq_key = os.getenv("GROQ_API_KEY", "").strip()
+    if groq_key:
+        print(f"[OK] Groq API key loaded — cloud AI fallback active")
+    else:
+        print(f"[WARNING] GROQ_API_KEY not set — AI will not work if Ollama is unavailable")
+
     print(f"\n[API] YouTube API Key:  {'OK' if YOUTUBE_API_KEY else 'MISSING'}")
     print(f"[API] News API Key:     {'OK' if NEWS_API_KEY else 'MISSING'}")
     spid = os.getenv("SPOTIFY_CLIENT_ID")
