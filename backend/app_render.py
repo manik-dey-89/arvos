@@ -455,14 +455,28 @@ def astro():
 @app.route("/api/geocode")
 def geocode():
     q = request.args.get("q","")
+    if not q:
+        return jsonify({"error":"q required"}), 400
     try:
-        r = requests.get(f"https://nominatim.openstreetmap.org/search?q={q}&format=json&limit=1",
-                         timeout=10, headers={"User-Agent":"ARVOS/1.0"})
-        d = r.json()
-        if d: return jsonify({"lat":float(d[0]["lat"]),"lon":float(d[0]["lon"]),"name":d[0]["display_name"]})
-        return jsonify({"error":"Not found"}), 404
+        r = requests.get(
+            "https://nominatim.openstreetmap.org/search",
+            params={"q": q, "format": "json", "limit": 5},
+            timeout=10, headers={"User-Agent":"ARVOS/1.0"})
+        data = r.json() if r.ok else []
+        results = [
+            {
+                "lat": float(x["lat"]),
+                "lon": float(x["lon"]),
+                "name": x.get("display_name",""),
+                "display_name": x.get("display_name",""),
+            }
+            for x in data[:5]
+        ]
+        if not results:
+            return jsonify({"results": [], "error": "No location found"}), 404
+        return jsonify({"results": results})
     except Exception as e:
-        return jsonify({"error":str(e)}), 500
+        return jsonify({"error": str(e)}), 500
 
 @app.route("/api/nearby")
 def nearby():
