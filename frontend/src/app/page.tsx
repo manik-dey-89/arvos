@@ -1044,7 +1044,14 @@ function DashboardPage({ addNotification, expandedSection, toggleSection }: {
       </motion.div>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {sections.map((s, i) => (
-          <motion.div key={s.id} initial={{ opacity:0, y:24 }} animate={{ opacity:1, y:0 }} transition={{ delay: i * 0.08, duration: 0.35 }}>
+          <motion.div
+            key={s.id}
+            layout
+            initial={{ opacity:0, y:24 }}
+            animate={{ opacity:1, y:0 }}
+            transition={{ delay: i * 0.08, duration: 0.35 }}
+            className={expandedSection === s.id ? 'col-span-1 md:col-span-2 lg:col-span-3' : ''}
+          >
             <DashboardCard id={s.id} name={s.name} icon={s.icon} gradient={s.gradient}
               isExpanded={expandedSection===s.id} onToggle={() => toggleSection(s.id)}
             >{s.component}</DashboardCard>
@@ -1101,7 +1108,7 @@ function DashboardCard({ id, name, icon:Icon, gradient, children, isExpanded, on
       style={{ rotateX, rotateY, transformPerspective: 1000 }}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      className={`glass-card-animated glass-card-animated-slow rounded-2xl overflow-hidden transition-all duration-300 ${isExpanded ? 'lg:col-span-3' : ''}`}
+      className={`glass-card-animated glass-card-animated-slow rounded-2xl overflow-hidden transition-all duration-300`}
     >
       {/* Light reflection overlay */}
       <motion.div
