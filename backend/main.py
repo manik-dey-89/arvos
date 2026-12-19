@@ -2634,10 +2634,12 @@ def get_weather_by_coords():
 def health():
     """Health check endpoint"""
     return jsonify({
-        "status": "healthy", 
+        "status": "healthy",
         "timestamp": datetime.datetime.now().isoformat(),
         "model": "phi3:mini",
-        "version": "production-v2.0"
+        "version": "production-v3.1",
+        "groq_model": GROQ_DEFAULT_MODEL,
+        "platform": "linux" if os.name != "nt" else "windows",
     })
 
 # ─────────────────────────────────────────────────────────────────
