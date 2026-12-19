@@ -87,7 +87,7 @@ export default function Home() {
   }, [])
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 font-sans overflow-hidden">
+    <div className="min-h-screen text-white font-sans overflow-hidden">
       <div className="flex h-screen">
         <Sidebar
           activeTab={activeTab} setActiveTab={setActiveTab}
@@ -149,9 +149,9 @@ function Sidebar({ activeTab, setActiveTab, isOpen, onToggle, isMobile, status }
       {isMobile && isOpen && <div className="fixed inset-0 bg-black/70 z-40 backdrop-blur-sm" onClick={onToggle} />}
       <motion.aside initial={false}
         animate={{ width: isOpen ? (isMobile ? '100%' : 280) : 80, x: isMobile && !isOpen ? -280 : 0 }}
-        className="fixed md:relative z-50 h-full bg-slate-900/90 backdrop-blur-2xl border-r border-slate-800/50 flex flex-col shadow-2xl"
+        className="fixed md:relative z-50 h-full bg-midnight-navy/80 backdrop-blur-2xl border-r border-aurora-cyan/10 shadow-[0_0_30px_rgba(6,182,212,0.05)] flex flex-col shadow-2xl"
       >
-        <div className="p-6 border-b border-slate-800/50">
+        <div className="p-6 border-b border-aurora-cyan/10">
           <div className="flex items-center gap-3">
             {isOpen ? (
               <motion.div initial={{ opacity:0,x:-20 }} animate={{ opacity:1,x:0 }} className="flex items-center gap-2 flex-1 min-w-0">
@@ -161,7 +161,7 @@ function Sidebar({ activeTab, setActiveTab, isOpen, onToggle, isMobile, status }
               <ArvosLogo variant="emblem" size={40} showGlow />
             )}
             {isMobile && isOpen && (
-              <button onClick={onToggle} className="ml-auto p-2 hover:bg-slate-800 rounded-xl transition-colors flex-shrink-0">
+              <button onClick={onToggle} className="ml-auto p-2 hover:bg-aurora-cyan/10 rounded-xl transition-colors flex-shrink-0">
                 <X className="w-5 h-5" />
               </button>
             )}
@@ -173,20 +173,20 @@ function Sidebar({ activeTab, setActiveTab, isOpen, onToggle, isMobile, status }
               onClick={() => { setActiveTab(item.id); if (isMobile) onToggle() }}
               className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 ${
                 activeTab === item.id
-                  ? 'bg-gradient-to-r from-indigo-600/20 via-purple-600/20 to-pink-600/20 text-indigo-400 border border-indigo-500/30'
-                  : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+                  ? 'bg-gradient-to-r from-cyan-500/10 via-violet-600/10 to-purple-500/10 text-cyan-400 border-l-2 border-l-cyan-500/60 border border-cyan-500/20'
+                  : 'text-white/50 hover:bg-aurora-cyan/5 hover:text-white hover:border-l-2 hover:border-l-cyan-500/30'
               }`}
             >
               <item.icon className="w-5 h-5" />
               {isOpen && <span className="font-medium whitespace-nowrap">{item.label}</span>}
               {activeTab === item.id && isOpen && (
-                <motion.div className="ml-auto w-1.5 h-1.5 rounded-full bg-indigo-400"
+                <motion.div className="ml-auto w-1.5 h-1.5 rounded-full bg-cyan-400"
                   animate={{ scale:[1,1.5,1] }} transition={{ repeat:Infinity, duration:2 }} />
               )}
             </button>
           ))}
         </nav>
-        <div className="p-4 border-t border-slate-800/50">
+        <div className="p-4 border-t border-aurora-cyan/10">
           <StatusIndicator status={status} />
         </div>
       </motion.aside>
@@ -203,13 +203,13 @@ function Header({ activeTab, onMenuClick, isMobile, onOpenAuth }: {
     chat:'Chat Interface', voice:'Voice Assistant', dashboard:'Smart Dashboard', emergency:'Emergency Location Finder'
   }
   return (
-    <header className="h-16 bg-slate-900/50 backdrop-blur-2xl border-b border-slate-800/50 flex items-center px-6 z-30">
+    <header className="h-16 bg-midnight-navy/60 backdrop-blur-2xl border-b border-aurora-cyan/10 flex items-center px-6 z-30">
       {isMobile && (
-        <button onClick={onMenuClick} className="p-2 hover:bg-slate-800 rounded-xl transition-colors mr-4">
+        <button onClick={onMenuClick} className="p-2 hover:bg-aurora-cyan/10 rounded-xl transition-colors mr-4">
           <Menu className="w-5 h-5" />
         </button>
       )}
-      <h2 className="text-lg font-semibold bg-gradient-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent flex-1">
+      <h2 className="text-lg font-semibold bg-gradient-to-r from-cyan-400 to-violet-400 bg-clip-text text-transparent flex-1">
         {titles[activeTab]}
       </h2>
       <div className="flex-shrink-0">
@@ -685,7 +685,7 @@ function VoiceAssistantPage({ addNotification }: { addNotification: (msg: string
           <div className="relative flex items-center justify-center">
             {(isListening || isSpeaking) && [0,1,2].map(i => (
               <motion.div key={i}
-                className="absolute rounded-full border border-indigo-500/20"
+                className="absolute rounded-full border border-cyan-500/20"
                 style={{ width: 176 + i*40, height: 176 + i*40 }}
                 animate={{ scale:[1, 1+audioLevel*0.3, 1], opacity:[0.5-i*0.13, 0.2, 0] }}
                 transition={{ repeat:Infinity, duration:1.2+i*0.3, delay:i*0.15 }}
@@ -695,7 +695,7 @@ function VoiceAssistantPage({ addNotification }: { addNotification: (msg: string
             <button onClick={toggleMic} disabled={isProcessing}
               className={`relative w-44 h-44 rounded-full flex items-center justify-center shadow-2xl
                 transition-all duration-300 focus:outline-none focus:ring-4 focus:ring-indigo-500/40
-                ${vs==='idle'      ? 'bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-600 hover:scale-105 shadow-indigo-500/30' :
+                ${vs==='idle'      ? 'bg-gradient-to-br from-cyan-500 via-violet-600 to-purple-600 hover:scale-105 shadow-cyan-500/30' :
                   vs==='listening' ? 'bg-gradient-to-br from-red-500 via-orange-500 to-amber-400 shadow-orange-500/40' :
                   vs==='thinking'  ? 'bg-gradient-to-br from-purple-600 via-blue-600 to-indigo-700 shadow-purple-500/40' :
                                      'bg-gradient-to-br from-green-500 via-emerald-500 to-teal-500 shadow-green-500/40'}`}
@@ -765,7 +765,7 @@ function VoiceAssistantPage({ addNotification }: { addNotification: (msg: string
             <motion.div key="tx" initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} exit={{opacity:0}}
               className="glass-morphism p-4 rounded-2xl"
             >
-              <p className="text-xs font-semibold text-indigo-400 uppercase tracking-wide mb-1.5">You</p>
+              <p className="text-xs font-semibold text-aurora-cyan uppercase tracking-wide mb-1.5">You</p>
               <p className="text-slate-200 leading-relaxed">
                 {transcript}
                 {interimText && <span className="text-slate-500 italic"> {interimText}</span>}
@@ -830,7 +830,7 @@ function VoiceAssistantPage({ addNotification }: { addNotification: (msg: string
                   setTranscript(cmd); callAPI(cmd)
                 }}
                 disabled={isProcessing || isSpeaking}
-                className="px-3 py-2 text-xs text-slate-300 bg-slate-800/60 hover:bg-slate-700/60 border border-slate-700/50 hover:border-indigo-500/30 rounded-xl transition-all disabled:opacity-40 text-left leading-relaxed"
+                className="px-3 py-2 text-xs text-slate-300 bg-white/5 hover:bg-white/8 border border-white/10 hover:border-aurora-cyan/30 rounded-xl transition-all disabled:opacity-40 text-left leading-relaxed"
               >{cmd}</button>
             ))}
           </div>
@@ -839,7 +839,7 @@ function VoiceAssistantPage({ addNotification }: { addNotification: (msg: string
         {/* ── Toolbar ──────────────────────────────────────────── */}
         <div className="flex justify-between items-center flex-wrap gap-2">
           <button onClick={() => setShowHistory(v=>!v)}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800/50 hover:bg-slate-800 border border-slate-700/50 text-slate-400 hover:text-white text-sm transition-all"
+            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/5 hover:bg-white/8 border border-aurora-cyan/15 hover:border-aurora-cyan/35 text-slate-400 hover:text-aurora-cyan text-sm transition-all duration-300"
           >
             <Clock className="w-4 h-4"/>
             {showHistory ? 'Hide' : 'History'} ({history.length})
@@ -851,7 +851,7 @@ function VoiceAssistantPage({ addNotification }: { addNotification: (msg: string
               >Clear</button>
             )}
             <button onClick={() => setShowControls(v=>!v)}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800/50 hover:bg-slate-800 border border-slate-700/50 text-slate-400 hover:text-white text-sm transition-all"
+              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/5 hover:bg-white/8 border border-aurora-cyan/15 hover:border-aurora-cyan/35 text-slate-400 hover:text-aurora-cyan text-sm transition-all duration-300"
             ><Settings className="w-4 h-4"/>Controls</button>
           </div>
         </div>
@@ -867,8 +867,8 @@ function VoiceAssistantPage({ addNotification }: { addNotification: (msg: string
                   <div key={i} className={`flex ${m.role==='user'?'justify-end':'justify-start'}`}>
                     <div className={`max-w-[85%] px-4 py-2.5 rounded-2xl text-sm leading-relaxed ${
                       m.role==='user'
-                        ? 'bg-indigo-600/20 text-indigo-100 border border-indigo-500/25'
-                        : 'bg-slate-800/60 text-slate-200 border border-slate-700/50'
+                        ? 'bg-gradient-to-r from-cyan-500/20 to-cyan-600/10 border border-cyan-500/20'
+                        : 'bg-gradient-to-r from-violet-600/15 to-purple-500/10 border border-violet-500/20'
                     }`}>
                       {m.text}
                       {m.src==='web' && <span className="ml-2 text-[10px] text-blue-400">🌐</span>}
@@ -895,8 +895,8 @@ function VoiceAssistantPage({ addNotification }: { addNotification: (msg: string
                       <button key={s.id} onClick={() => updateSetting('voiceStyle', s.id)}
                         className={`py-2 rounded-lg text-sm font-medium transition-all ${
                           storeVoiceStyle===s.id
-                            ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white'
-                            : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700/50'
+                            ? 'bg-gradient-to-r from-cyan-500 to-violet-600 text-white'
+                            : 'bg-white/5 hover:bg-white/8 text-slate-300 border border-white/10'
                         }`}
                       >{s.name}</button>
                     ))}
@@ -908,7 +908,7 @@ function VoiceAssistantPage({ addNotification }: { addNotification: (msg: string
                     <Volume2 className="w-3.5 h-3.5"/>Voice Engine
                   </p>
                   <button onClick={() => setShowVoiceList(v=>!v)}
-                    className="w-full px-4 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-sm text-left flex justify-between items-center text-slate-300 hover:bg-slate-700 transition-colors"
+                    className="w-full px-4 py-2.5 glass-input rounded-xl text-sm text-left flex justify-between items-center text-slate-300"
                   >
                     <span>{selectedVoiceIdx>=0&&voices[selectedVoiceIdx]
                       ? `${voices[selectedVoiceIdx].name} (${voices[selectedVoiceIdx].lang})`
@@ -918,10 +918,10 @@ function VoiceAssistantPage({ addNotification }: { addNotification: (msg: string
                   <AnimatePresence>
                     {showVoiceList && (
                       <motion.div initial={{opacity:0,y:-4}} animate={{opacity:1,y:0}} exit={{opacity:0}}
-                        className="mt-1 max-h-48 overflow-y-auto bg-slate-800 border border-slate-700 rounded-xl shadow-2xl"
+                        className="mt-1 max-h-48 overflow-y-auto glass-card rounded-xl shadow-2xl"
                       >
                         <button onClick={() => { setSelectedVoiceIdx(-1); setShowVoiceList(false) }}
-                          className={`w-full px-4 py-2.5 text-left text-sm border-b border-slate-700 ${selectedVoiceIdx===-1?'text-indigo-400':'text-slate-400 hover:bg-slate-700'}`}
+                          className={`w-full px-4 py-2.5 text-left text-sm border-b border-slate-700 ${selectedVoiceIdx===-1?'text-aurora-cyan':'text-slate-400 hover:bg-white/5'}`}
                         >Auto</button>
                         {voices.map((v,i) => (
                           <button key={i} onClick={() => {
@@ -929,7 +929,7 @@ function VoiceAssistantPage({ addNotification }: { addNotification: (msg: string
                             const u = new SpeechSynthesisUtterance("Hello! I'm ARVOS, your AI assistant.")
                             u.voice=v; window.speechSynthesis.speak(u)
                           }}
-                            className={`w-full px-4 py-2.5 text-left text-sm transition-colors ${selectedVoiceIdx===i?'bg-indigo-900/20 text-indigo-400':'text-slate-300 hover:bg-slate-700'}`}
+                            className={`w-full px-4 py-2.5 text-left text-sm transition-colors ${selectedVoiceIdx===i?'bg-aurora-cyan/10 text-aurora-cyan':'text-slate-300 hover:bg-white/5'}`}
                           >{v.name} ({v.lang})</button>
                         ))}
                       </motion.div>
@@ -1000,11 +1000,11 @@ function DashboardCard({ id, name, icon:Icon, gradient, children, isExpanded, on
 }) {
   return (
     <motion.div layout
-      className={`glass-morphism rounded-2xl overflow-hidden border border-slate-700/30 transition-all duration-300 ${isExpanded?'lg:col-span-3':''}`}
-      whileHover={{ boxShadow:'0 0 30px rgba(99,102,241,0.2)' }}
+      className={`glass-card rounded-2xl overflow-hidden border border-cyan-500/15 transition-all duration-300 ${isExpanded?'lg:col-span-3':''}`}
+      whileHover={{ boxShadow:'0 0 30px rgba(6,182,212,0.15)' }}
     >
       <button onClick={onToggle}
-        className="w-full px-6 py-5 flex items-center justify-between hover:bg-slate-800/30 transition-colors group"
+        className="w-full px-6 py-5 flex items-center justify-between hover:bg-white/5 transition-colors group"
       >
         <div className="flex items-center gap-4">
           <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${gradient} flex items-center justify-center shadow-lg`}>
@@ -1026,7 +1026,7 @@ function DashboardCard({ id, name, icon:Icon, gradient, children, isExpanded, on
             initial={{ height:0, opacity:0 }} animate={{ height:'auto', opacity:1 }} exit={{ height:0, opacity:0 }}
             transition={{ duration:0.3, ease:'easeInOut' }} className="overflow-hidden"
           >
-            <div className="p-6 pt-0 border-t border-slate-800">{children}</div>
+            <div className="p-6 pt-0 border-t border-aurora-cyan/10">{children}</div>
           </motion.div>
         )}
       </AnimatePresence>

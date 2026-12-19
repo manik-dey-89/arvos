@@ -390,7 +390,7 @@ export function ChatInterface({ addNotification }: ChatInterfaceProps) {
       <div className="flex-1 flex flex-col min-w-0">
 
         {/* Header */}
-        <div className="glass-morphism px-4 py-3 rounded-t-none border-b border-slate-700/50 flex items-center justify-between flex-shrink-0">
+        <div className="glass-card px-4 py-3 rounded-t-none border-b border-cyan-500/15 flex items-center justify-between flex-shrink-0">
           <div className="flex items-center gap-3">
             <button onClick={() => setHistoryOpen(v => !v)}
               className="p-1.5 hover:bg-slate-700/50 rounded-lg transition-colors text-slate-400 hover:text-white"
@@ -407,7 +407,7 @@ export function ChatInterface({ addNotification }: ChatInterfaceProps) {
                 <button key={m} onClick={() => setMode(m)}
                   className={`px-3 py-1 text-xs rounded-lg font-medium transition-all ${
                     mode===m
-                      ? 'bg-indigo-600/30 text-indigo-300 border border-indigo-500/40'
+                      ? 'bg-cyan-600/30 text-cyan-300 border border-cyan-500/40'
                       : 'text-slate-500 hover:text-white hover:bg-slate-700/50'
                   }`}
                 >
@@ -420,12 +420,12 @@ export function ChatInterface({ addNotification }: ChatInterfaceProps) {
           <div className="flex gap-2">
             <button onClick={() => setPanel(p => p==='upload' ? 'none' : 'upload')}
               title="Upload files for AI analysis"
-              className={`p-2 rounded-lg transition-colors ${panel==='upload' ? 'bg-indigo-600/30 text-indigo-300 border border-indigo-500/40' : 'bg-slate-700/50 hover:bg-slate-600/50 text-slate-400 hover:text-white'}`}>
+              className={`p-2 rounded-lg transition-colors ${panel==='upload' ? 'bg-aurora-cyan/15 text-aurora-cyan border border-aurora-cyan/35' : 'bg-white/5 hover:bg-white/8 text-slate-400 hover:text-white'}`}>
               <ArrowUpTrayIcon className="w-4 h-4"/>
             </button>
             <button onClick={() => setPanel(p => p==='imagegen' ? 'none' : 'imagegen')}
               title="Generate AI images"
-              className={`p-2 rounded-lg transition-colors ${panel==='imagegen' ? 'bg-purple-600/30 text-purple-300 border border-purple-500/40' : 'bg-slate-700/50 hover:bg-slate-600/50 text-slate-400 hover:text-white'}`}>
+              className={`p-2 rounded-lg transition-colors ${panel==='imagegen' ? 'bg-aurora-violet/15 text-purple-300 border border-aurora-violet/30' : 'bg-white/5 hover:bg-white/8 text-slate-400 hover:text-white'}`}>
               <PaintBrushIcon className="w-4 h-4"/>
             </button>
             <button onClick={exportChat} className="p-2 bg-slate-700/50 hover:bg-slate-600/50 rounded-lg transition-colors" title="Export chat">
@@ -450,7 +450,7 @@ export function ChatInterface({ addNotification }: ChatInterfaceProps) {
                 <motion.div
                   initial={{ opacity:0, x:20 }} animate={{ opacity:1, x:0 }} exit={{ opacity:0, x:20 }}
                   transition={{ duration:0.2 }}
-                  className="absolute top-0 right-0 bottom-0 z-30 w-full sm:w-[420px] bg-slate-950/95 backdrop-blur-xl border-l border-slate-700/50 shadow-2xl flex flex-col"
+                  className="absolute top-0 right-0 bottom-0 z-30 w-full sm:w-[420px] bg-midnight-navy/95 backdrop-blur-xl border-l border-aurora-cyan/15 shadow-2xl flex flex-col"
                 >
                   {panel === 'upload' && (
                     <FileUploadPanel
@@ -545,8 +545,8 @@ export function ChatInterface({ addNotification }: ChatInterfaceProps) {
                   >
                     <div className={`max-w-2xl ${
                       msg.role==='user'
-                        ? 'bg-gradient-to-r from-blue-600 to-purple-600'
-                        : 'bg-slate-800/60 border border-slate-700/50'
+                        ? 'bg-gradient-to-r from-cyan-500/20 to-cyan-600/10 border border-cyan-500/20'
+                        : 'bg-gradient-to-r from-violet-600/15 to-purple-500/10 border border-violet-500/20'
                     } rounded-2xl p-4`}>
                       <div className="flex items-start gap-3">
                         <div className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 text-sm font-bold ${
@@ -607,7 +607,7 @@ export function ChatInterface({ addNotification }: ChatInterfaceProps) {
             </AnimatePresence>
 
             {/* Input */}
-            <div className="glass-morphism px-4 py-3 border-t border-slate-700/50 flex-shrink-0">
+            <div className="glass-card px-4 py-3 border-t border-cyan-500/15 flex-shrink-0">
               <div className="flex items-end gap-2">
                 <div className="flex-1 relative">
                   <textarea
@@ -618,7 +618,7 @@ export function ChatInterface({ addNotification }: ChatInterfaceProps) {
                     placeholder={pendingImage ? "Ask about this image… (or just send to auto-analyse)" : "Type your message…"}
                     rows={1}
                     disabled={sending}
-                    className="w-full px-4 py-3 bg-slate-800/50 border border-slate-600/50 rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-purple-500 text-white placeholder-slate-400 text-sm"
+                    className="w-full px-4 py-3 glass-input rounded-xl resize-none focus:outline-none text-white placeholder-slate-400 text-sm"
                     style={{ minHeight:48, maxHeight:120 }}
                     onInput={e => {
                       const t = e.currentTarget
@@ -630,21 +630,21 @@ export function ChatInterface({ addNotification }: ChatInterfaceProps) {
                 <div className="flex gap-2 pb-1">
                   <button onClick={() => setPanel(p => p==='upload' ? 'none' : 'upload')}
                     title="Upload files"
-                    className={`p-3 rounded-xl transition-all ${panel==='upload' ? 'bg-indigo-600/30 text-indigo-400 border border-indigo-500/30' : 'bg-slate-700/50 hover:bg-slate-600/50 text-slate-400 hover:text-white'}`}
+                    className={`p-3 rounded-xl transition-all ${panel==='upload' ? 'bg-aurora-cyan/15 text-aurora-cyan border border-aurora-cyan/30' : 'bg-white/5 hover:bg-white/8 text-slate-400 hover:text-white'}`}
                   ><ArrowUpTrayIcon className="w-5 h-5"/></button>
                   <button onClick={() => setPanel(p => p==='imagegen' ? 'none' : 'imagegen')}
                     title="Generate AI images"
-                    className={`p-3 rounded-xl transition-all ${panel==='imagegen' ? 'bg-purple-600/30 text-purple-400 border border-purple-500/30' : 'bg-slate-700/50 hover:bg-slate-600/50 text-slate-400 hover:text-white'}`}
+                    className={`p-3 rounded-xl transition-all ${panel==='imagegen' ? 'bg-purple-600/30 text-purple-400 border border-purple-500/30' : 'bg-white/5 hover:bg-white/8 text-slate-400 hover:text-white'}`}
                   ><PaintBrushIcon className="w-5 h-5"/></button>
                   <button onClick={() => fileInputRef.current?.click()} title="Quick image upload"
-                    className={`p-3 rounded-xl transition-all ${imagePreview ? 'bg-blue-600/30 text-blue-400 border border-blue-500/30' : 'bg-slate-700/50 hover:bg-slate-600/50 text-slate-400 hover:text-white'}`}
+                    className={`p-3 rounded-xl transition-all ${imagePreview ? 'bg-blue-600/30 text-blue-400 border border-blue-500/30' : 'bg-white/5 hover:bg-white/8 text-slate-400 hover:text-white'}`}
                   ><PhotoIcon className="w-5 h-5"/></button>
                   <input ref={fileInputRef} type="file" accept="image/*" onChange={handleImageSelect} className="hidden"/>
                   <button onClick={() => sendMessage(input)}
                     disabled={(!input.trim() && !pendingImage) || sending}
                     className={`p-3 rounded-xl transition-all ${
                       (input.trim() || pendingImage) && !sending
-                        ? 'bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700'
+                        ? 'btn-primary-aurora bg-gradient-to-r from-cyan-500 to-violet-600'
                         : 'bg-slate-700/50 opacity-50 cursor-not-allowed'
                     }`}
                   >
@@ -682,3 +682,4 @@ export function ChatInterface({ addNotification }: ChatInterfaceProps) {
     </div>
   )
 }
+

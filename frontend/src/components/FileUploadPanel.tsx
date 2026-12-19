@@ -194,7 +194,7 @@ export function FileUploadPanel({ conversationId, onAnalysisComplete, onConversa
           {Object.entries(FILE_CONFIGS).map(([type, cfg]) => {
             const Icon = cfg.icon
             return (
-              <div key={type} className="flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-800/50 text-[11px]"
+              <div key={type} className="flex items-center gap-1 px-2 py-1 rounded-lg bg-white/5 border border-aurora-cyan/10 text-[11px]"
                 style={{ color: cfg.color }}>
                 <Icon className="w-3 h-3" />{cfg.label}
               </div>
@@ -206,7 +206,7 @@ export function FileUploadPanel({ conversationId, onAnalysisComplete, onConversa
         <div ref={dropRef} onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}
           onClick={() => inputRef.current?.click()}
           className={`border-2 border-dashed rounded-2xl p-8 text-center cursor-pointer transition-all ${
-            dragging ? 'border-indigo-500 bg-indigo-500/10' : 'border-slate-700/50 hover:border-slate-500/60 hover:bg-slate-800/30'
+            dragging ? 'border-aurora-cyan bg-aurora-cyan/10' : 'border-white/10 hover:border-aurora-cyan/40 hover:bg-white/5'
           }`}
         >
           <input ref={inputRef} type="file" accept={ALL_ACCEPT} multiple
@@ -228,7 +228,7 @@ export function FileUploadPanel({ conversationId, onAnalysisComplete, onConversa
             </label>
             <input value={question} onChange={e => setQuestion(e.target.value)}
               placeholder="e.g. Summarize this, What are the key points?, Translate this…"
-              className="w-full px-3 py-2 bg-slate-800/60 border border-slate-700/50 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 placeholder-slate-500"
+              className="w-full px-3 py-2 glass-input rounded-xl text-sm"
             />
           </div>
         )}

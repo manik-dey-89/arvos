@@ -200,7 +200,7 @@ export function WeatherWidget({ addNotification }: WeatherWidgetProps) {
     <div className="h-full flex flex-col space-y-6">
       {/* Search Bar */}
       <div className="glass-morphism p-6 rounded-xl">
-        <h3 className="text-lg font-semibold mb-4 text-purple-300">Weather Forecast</h3>
+        <h3 className="text-lg font-semibold mb-4 text-gradient-aurora">Weather Forecast</h3>
         
         <div className="flex gap-3">
           <div className="flex-1 relative">
@@ -211,14 +211,14 @@ export function WeatherWidget({ addNotification }: WeatherWidgetProps) {
               onChange={(e) => setSearchCity(e.target.value)}
               onKeyPress={(e) => e.key === 'Enter' && searchWeather()}
               placeholder="Enter city name..."
-              className="w-full pl-10 pr-4 py-3 bg-slate-800/50 border border-slate-600/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 text-white placeholder-slate-400"
+              className="w-full pl-10 pr-4 py-3 glass-input rounded-xl"
             />
           </div>
           
           <button
             onClick={searchWeather}
             disabled={loading}
-            className="px-6 py-3 bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl hover:from-blue-700 hover:to-purple-700 transition-all font-semibold disabled:opacity-50"
+            className="px-6 py-3 btn-primary-aurora rounded-xl font-semibold disabled:opacity-50"
           >
             {loading ? 'Loading...' : 'Search'}
           </button>
@@ -268,7 +268,7 @@ export function WeatherWidget({ addNotification }: WeatherWidgetProps) {
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="bg-slate-800/50 p-4 rounded-lg">
+            <div className="bg-white/5 border border-aurora-cyan/10 p-4 rounded-lg hover:border-aurora-cyan/25 transition-all">
               <div className="flex items-center gap-2 mb-2">
                 <BeakerIcon className="w-4 h-4 text-blue-400" />
                 <span className="text-slate-400 text-sm">Humidity</span>
@@ -276,7 +276,7 @@ export function WeatherWidget({ addNotification }: WeatherWidgetProps) {
               <p className="text-xl font-semibold">{currentWeather.humidity}%</p>
             </div>
             
-            <div className="bg-slate-800/50 p-4 rounded-lg">
+            <div className="bg-white/5 border border-aurora-cyan/10 p-4 rounded-lg hover:border-aurora-cyan/25 transition-all">
               <div className="flex items-center gap-2 mb-2">
                 <WindowIcon className="w-4 h-4 text-green-400" />
                 <span className="text-slate-400 text-sm">Wind Speed</span>
@@ -284,7 +284,7 @@ export function WeatherWidget({ addNotification }: WeatherWidgetProps) {
               <p className="text-xl font-semibold">{currentWeather.windSpeed} km/h</p>
             </div>
             
-            <div className="bg-slate-800/50 p-4 rounded-lg">
+            <div className="bg-white/5 border border-aurora-cyan/10 p-4 rounded-lg hover:border-aurora-cyan/25 transition-all">
               <div className="flex items-center gap-2 mb-2">
                 <EyeIcon className="w-4 h-4 text-purple-400" />
                 <span className="text-slate-400 text-sm">Visibility</span>
@@ -292,7 +292,7 @@ export function WeatherWidget({ addNotification }: WeatherWidgetProps) {
               <p className="text-xl font-semibold">{currentWeather.visibility} km</p>
             </div>
             
-            <div className="bg-slate-800/50 p-4 rounded-lg">
+            <div className="bg-white/5 border border-aurora-cyan/10 p-4 rounded-lg hover:border-aurora-cyan/25 transition-all">
               <div className="flex items-center gap-2 mb-2">
                 <SunIcon className="w-4 h-4 text-yellow-400" />
                 <span className="text-slate-400 text-sm">UV Index</span>
@@ -306,7 +306,7 @@ export function WeatherWidget({ addNotification }: WeatherWidgetProps) {
       {/* 5-Day Forecast */}
       {forecast.length > 0 && (
         <div className="flex-1 glass-morphism p-6 rounded-xl">
-          <h3 className="text-lg font-semibold mb-4 text-purple-300">5-Day Forecast</h3>
+          <h3 className="text-lg font-semibold mb-4 text-aurora-cyan">5-Day Forecast</h3>
           
           <div className="space-y-3">
             {forecast.map((day, index) => (
@@ -315,7 +315,7 @@ export function WeatherWidget({ addNotification }: WeatherWidgetProps) {
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: index * 0.1 }}
-                className="bg-slate-800/50 p-4 rounded-lg flex items-center justify-between hover:bg-slate-700/50 transition-colors"
+                className="bg-white/5 border border-aurora-cyan/10 p-4 rounded-lg flex items-center justify-between hover:bg-white/8 hover:border-aurora-cyan/25 transition-all duration-300"
               >
                 <div className="flex items-center gap-4">
                   <div className="w-12 h-12 flex items-center justify-center">
@@ -353,7 +353,7 @@ export function WeatherWidget({ addNotification }: WeatherWidgetProps) {
       {/* Quick Actions */}
       <div className="glass-morphism p-4 rounded-xl">
         <div className="flex items-center justify-between">
-          <h4 className="text-sm font-semibold text-purple-300">Quick Actions</h4>
+          <h4 className="text-sm font-semibold text-aurora-cyan">Quick Actions</h4>
           <div className="flex gap-2">
             <button
               onClick={loadCurrentLocationWeather}

@@ -38,6 +38,10 @@ export default function RootLayout({
         <AuthProvider>
           <SettingsProvider>
             <div className="app-shell-bg min-h-screen">
+              {/* Aurora background layers */}
+              <div className="aurora-bg" aria-hidden="true">
+                <div className="aurora-layer-3" />
+              </div>
               {children}
             </div>
           </SettingsProvider>

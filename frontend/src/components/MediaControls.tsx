@@ -137,8 +137,8 @@ export function MediaControls({ addNotification }: MediaControlsProps) {
         activeTab === id
           ? id === 'spotify'
             ? 'bg-green-500/20 text-green-300 border border-green-500/30'
-            : 'bg-purple-600/20 text-purple-300 border border-purple-500/30'
-          : 'text-slate-400 hover:text-white hover:bg-slate-700/50'
+            : 'bg-aurora-cyan/15 text-aurora-cyan border border-aurora-cyan/30'
+          : 'text-slate-400 hover:text-white hover:bg-white/5'
       }`}>{label}</button>
   )
 
@@ -179,7 +179,7 @@ export function MediaControls({ addNotification }: MediaControlsProps) {
       {/* ── Tab switcher (always visible) ─────────────────────── */}
       <div className="glass-morphism p-3 rounded-xl flex-shrink-0">
         <div className="flex items-center justify-between mb-0">
-          <h3 className="text-sm font-semibold text-purple-300">Media & Music</h3>
+          <h3 className="text-sm font-semibold text-aurora-cyan">Media & Music</h3>
         </div>
         <div className="flex gap-2 mt-2 flex-wrap">
           {TAB_BTN('spotify', '🎵 Spotify')}
@@ -204,19 +204,19 @@ export function MediaControls({ addNotification }: MediaControlsProps) {
               <input type="text" value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
                 onKeyDown={e => e.key === 'Enter' && handleSearch()}
                 placeholder={activeTab === 'youtube' ? 'Search songs, movies…' : 'Search local files…'}
-                className="w-full pl-9 pr-4 py-2.5 bg-slate-800/50 border border-slate-600/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 text-white placeholder-slate-400 text-sm"
+                className="w-full pl-9 pr-4 py-2.5 glass-input rounded-xl text-sm"
               />
             </div>
             {activeTab === 'local' && (
               <select value={localType} onChange={e => setLocalType(e.target.value as any)}
-                className="px-3 py-2.5 bg-slate-800/50 border border-slate-600/50 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
+                className="px-3 py-2.5 glass-input rounded-xl text-sm">
                 <option value="all">All</option>
                 <option value="music">Music</option>
                 <option value="video">Video</option>
               </select>
             )}
             <button onClick={handleSearch} disabled={loading}
-              className="px-4 py-2.5 bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl hover:from-blue-700 hover:to-purple-700 transition-all text-white text-sm font-semibold disabled:opacity-50 flex items-center gap-1.5">
+              className="px-4 py-2.5 btn-primary-aurora rounded-xl text-white text-sm font-semibold disabled:opacity-50 flex items-center gap-1.5">
               {loading ? <ArrowPathIcon className="w-4 h-4 animate-spin" /> : <MagnifyingGlassIcon className="w-4 h-4" />}
               Search
             </button>
@@ -236,7 +236,7 @@ export function MediaControls({ addNotification }: MediaControlsProps) {
           {/* Loading */}
           {loading && (
             <div className="flex-1 flex flex-col items-center justify-center">
-              <ArrowPathIcon className="w-8 h-8 text-purple-400 animate-spin mb-3" />
+              <ArrowPathIcon className="w-8 h-8 text-aurora-cyan animate-spin mb-3" />
               <p className="text-slate-400 text-sm">Searching…</p>
             </div>
           )}
@@ -276,7 +276,7 @@ export function MediaControls({ addNotification }: MediaControlsProps) {
                       className={`flex gap-3 p-3 rounded-xl cursor-pointer transition-all ${
                         playingVideo?.videoId === v.videoId
                           ? 'bg-red-900/20 ring-1 ring-red-500/40'
-                          : 'bg-slate-800/50 hover:bg-slate-700/50'
+                          : 'bg-white/5 hover:bg-white/8'
                       }`}
                       onClick={() => { setPlayingVideo(v); addNotification(`▶ ${v.title}`) }}>
                       <div className="relative flex-shrink-0">
@@ -338,9 +338,9 @@ export function MediaControls({ addNotification }: MediaControlsProps) {
                   {localResults.map((file, idx) => (
                     <motion.div key={file.path} initial={{ opacity:0,y:8 }} animate={{ opacity:1,y:0 }}
                       transition={{ delay: idx * 0.03 }}
-                      className="flex items-center gap-3 p-3 bg-slate-800/50 hover:bg-slate-700/50 rounded-xl cursor-pointer transition-all"
+                      className="flex items-center gap-3 p-3 bg-white/5 hover:bg-white/8 hover:border hover:border-aurora-cyan/20 rounded-xl cursor-pointer transition-all duration-200"
                       onClick={() => openLocalFile(file.path, file.name)}>
-                      <div className="w-10 h-10 bg-slate-700/50 rounded-lg flex items-center justify-center flex-shrink-0">
+                      <div className="w-10 h-10 bg-aurora-cyan/10 rounded-lg flex items-center justify-center flex-shrink-0">
                         {file.type === 'music' ? <MusicalNoteIcon className="w-5 h-5 text-green-400" />
                           : file.type === 'video' ? <FilmIcon className="w-5 h-5 text-red-400" />
                           : <TvIcon className="w-5 h-5 text-blue-400" />}
@@ -366,3 +366,4 @@ export function MediaControls({ addNotification }: MediaControlsProps) {
     </div>
   )
 }
+

@@ -9,6 +9,15 @@ module.exports = {
   theme: {
     extend: {
       colors: {
+        midnight: {
+          navy: '#020817',
+          deep: '#0a0f1e',
+        },
+        aurora: {
+          cyan: '#06b6d4',
+          violet: '#8b5cf6',
+          purple: '#a855f7',
+        },
         arvos: {
           cyan:    '#00E5E8',
           teal:    '#00C8D2',
@@ -62,6 +71,13 @@ module.exports = {
         'fade-in': 'fadeIn 0.5s ease-in-out',
         'slide-up': 'slideUp 0.3s ease-out',
         'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+        'aurora-1': 'aurora-1 30s ease-in-out infinite',
+        'aurora-2': 'aurora-2 35s ease-in-out infinite',
+        'aurora-3': 'aurora-3 25s ease-in-out infinite',
+        'float': 'float-particle 15s linear infinite',
+        'fade-in-up': 'fadeInUp 0.4s ease both',
+        'neon-pulse': 'neon-pulse 2s ease-in-out infinite',
+        'cyan-dot': 'cyan-pulse-dot 2s ease-in-out infinite',
       },
       keyframes: {
         fadeIn: {
@@ -72,6 +88,43 @@ module.exports = {
           '0%': { transform: 'translateY(10px)', opacity: '0' },
           '100%': { transform: 'translateY(0)', opacity: '1' },
         },
+        'aurora-1': {
+          '0%, 100%': { transform: 'translate(0%, 0%) rotate(0deg) scale(1)', opacity: '0.6' },
+          '33%': { transform: 'translate(3%, -4%) rotate(120deg) scale(1.1)', opacity: '0.8' },
+          '66%': { transform: 'translate(-2%, 3%) rotate(240deg) scale(0.9)', opacity: '0.5' },
+        },
+        'aurora-2': {
+          '0%, 100%': { transform: 'translate(0%, 0%) rotate(0deg) scale(1.1)', opacity: '0.5' },
+          '25%': { transform: 'translate(-4%, 3%) rotate(90deg) scale(0.95)', opacity: '0.7' },
+          '75%': { transform: 'translate(3%, -2%) rotate(270deg) scale(1.05)', opacity: '0.4' },
+        },
+        'aurora-3': {
+          '0%, 100%': { transform: 'translate(0%, 0%) scale(1)', opacity: '0.4' },
+          '50%': { transform: 'translate(2%, -3%) scale(1.15)', opacity: '0.6' },
+        },
+        'float-particle': {
+          '0%': { transform: 'translateY(100vh) translateX(0px)', opacity: '0' },
+          '10%': { opacity: '0.3' },
+          '90%': { opacity: '0.3' },
+          '100%': { transform: 'translateY(-10vh) translateX(30px)', opacity: '0' },
+        },
+        'fadeInUp': {
+          'from': { opacity: '0', transform: 'translateY(20px)' },
+          'to': { opacity: '1', transform: 'translateY(0)' },
+        },
+        'neon-pulse': {
+          '0%, 100%': { boxShadow: '0 0 5px rgba(6,182,212,0.4), 0 0 10px rgba(6,182,212,0.2)' },
+          '50%': { boxShadow: '0 0 20px rgba(6,182,212,0.8), 0 0 40px rgba(6,182,212,0.4)' },
+        },
+        'cyan-pulse-dot': {
+          '0%, 100%': { boxShadow: '0 0 0 0 rgba(6,182,212,0.7)' },
+          '50%': { boxShadow: '0 0 0 6px rgba(6,182,212,0)' },
+        },
+      },
+      boxShadow: {
+        'glow-cyan': '0 0 20px rgba(6,182,212,0.4)',
+        'glow-violet': '0 0 20px rgba(139,92,246,0.4)',
+        'glass': '0 0 30px rgba(6,182,212,0.05), 0 8px 32px rgba(0,0,0,0.4)',
       },
     },
   },

@@ -46,7 +46,7 @@ export function MemoryPanel({ addNotification }: MemoryPanelProps) {
   const [editMemory, setEditMemory] = useState({ key: '', value: '', category: 'general' })
 
   const categories = [
-    { id: 'all',         name: 'All',         color: 'text-purple-400' },
+    { id: 'all',         name: 'All',         color: 'text-aurora-cyan' },
     { id: 'personal',    name: 'Personal',    color: 'text-blue-400' },
     { id: 'work',        name: 'Work',        color: 'text-green-400' },
     { id: 'preferences', name: 'Preferences', color: 'text-yellow-400' },
@@ -205,9 +205,9 @@ export function MemoryPanel({ addNotification }: MemoryPanelProps) {
       {/* Header */}
       <div className="glass-morphism p-6 rounded-xl">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-semibold text-purple-300">Memory Management</h3>
+          <h3 className="text-lg font-semibold text-aurora-cyan">Memory Management</h3>
           <div className="flex items-center gap-2">
-            <CpuChipIcon className="w-5 h-5 text-purple-400" />
+            <CpuChipIcon className="w-5 h-5 text-aurora-cyan" />
             <span className="text-sm text-slate-400">{memories.length} memories</span>
           </div>
         </div>
@@ -220,12 +220,12 @@ export function MemoryPanel({ addNotification }: MemoryPanelProps) {
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               placeholder="Search memories..."
-              className="w-full pl-10 pr-4 py-3 bg-slate-800/50 border border-slate-600/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 text-white placeholder-slate-400"
+              className="w-full pl-10 pr-4 py-3 glass-input rounded-xl"
             />
           </div>
           <button
             onClick={() => setIsAddingMemory(true)}
-            className="px-4 py-3 bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl hover:from-blue-700 hover:to-purple-700 transition-all font-semibold flex items-center gap-2"
+            className="px-4 py-3 btn-primary-aurora rounded-xl font-semibold flex items-center gap-2"
           >
             <PlusIcon className="w-4 h-4" />
             Add Memory
@@ -240,7 +240,7 @@ export function MemoryPanel({ addNotification }: MemoryPanelProps) {
               onClick={() => setSelectedCategory(category.id)}
               className={`px-3 py-1 rounded-lg transition-all ${
                 selectedCategory === category.id
-                  ? 'bg-purple-600/20 text-purple-400 border border-purple-500/30'
+                  ? 'bg-purple-600/20 text-aurora-cyan border border-purple-500/30'
                   : 'text-slate-400 hover:text-white hover:bg-slate-700/50'
               }`}
             >
@@ -257,7 +257,7 @@ export function MemoryPanel({ addNotification }: MemoryPanelProps) {
           animate={{ opacity: 1, y: 0 }}
           className="glass-morphism p-6 rounded-xl"
         >
-          <h4 className="font-semibold text-purple-300 mb-4">Add New Memory</h4>
+          <h4 className="font-semibold text-aurora-cyan mb-4">Add New Memory</h4>
           <div className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-slate-300 mb-2">Key</label>
@@ -266,7 +266,7 @@ export function MemoryPanel({ addNotification }: MemoryPanelProps) {
                 value={newMemory.key}
                 onChange={e => setNewMemory(prev => ({ ...prev, key: e.target.value }))}
                 placeholder="e.g. Favorite Color"
-                className="w-full px-4 py-2 bg-slate-800/50 border border-slate-600/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-white placeholder-slate-400"
+                className="w-full px-4 py-2 glass-input rounded-lg"
               />
             </div>
             <div>
@@ -275,7 +275,7 @@ export function MemoryPanel({ addNotification }: MemoryPanelProps) {
                 value={newMemory.value}
                 onChange={e => setNewMemory(prev => ({ ...prev, value: e.target.value }))}
                 placeholder="e.g. Blue"
-                className="w-full px-4 py-2 bg-slate-800/50 border border-slate-600/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-white placeholder-slate-400 resize-none"
+                className="w-full px-4 py-2 glass-input rounded-lg resize-none"
                 rows={3}
               />
             </div>
@@ -284,7 +284,7 @@ export function MemoryPanel({ addNotification }: MemoryPanelProps) {
               <select
                 value={newMemory.category}
                 onChange={e => setNewMemory(prev => ({ ...prev, category: e.target.value }))}
-                className="w-full px-4 py-2 bg-slate-800/50 border border-slate-600/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-white"
+                className="w-full px-4 py-2 glass-input rounded-lg"
               >
                 {categories.filter(c => c.id !== 'all').map(c => (
                   <option key={c.id} value={c.id}>{c.name}</option>
@@ -294,7 +294,7 @@ export function MemoryPanel({ addNotification }: MemoryPanelProps) {
             <div className="flex gap-3">
               <button
                 onClick={addMemory}
-                className="px-4 py-2 bg-gradient-to-r from-blue-600 to-purple-600 rounded-lg hover:from-blue-700 hover:to-purple-700 transition-all font-semibold"
+                className="px-4 py-2 btn-primary-aurora rounded-lg font-semibold"
               >
                 Add Memory
               </button>
@@ -331,7 +331,7 @@ export function MemoryPanel({ addNotification }: MemoryPanelProps) {
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: index * 0.04 }}
-                  className="bg-slate-800/50 rounded-lg p-4"
+                  className="glass-card p-4 rounded-lg"
                 >
                   {editingId === memory.id ? (
                     <div className="space-y-3">
@@ -339,18 +339,18 @@ export function MemoryPanel({ addNotification }: MemoryPanelProps) {
                         type="text"
                         value={editMemory.key}
                         onChange={e => setEditMemory(prev => ({ ...prev, key: e.target.value }))}
-                        className="w-full px-3 py-2 bg-slate-700/50 border border-slate-600/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-white"
+                        className="w-full px-3 py-2 glass-input rounded-lg"
                       />
                       <textarea
                         value={editMemory.value}
                         onChange={e => setEditMemory(prev => ({ ...prev, value: e.target.value }))}
-                        className="w-full px-3 py-2 bg-slate-700/50 border border-slate-600/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-white resize-none"
+                        className="w-full px-3 py-2 glass-input rounded-lg resize-none"
                         rows={2}
                       />
                       <select
                         value={editMemory.category}
                         onChange={e => setEditMemory(prev => ({ ...prev, category: e.target.value }))}
-                        className="w-full px-3 py-2 bg-slate-700/50 border border-slate-600/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-white"
+                        className="w-full px-3 py-2 glass-input rounded-lg"
                       >
                         {categories.filter(c => c.id !== 'all').map(c => (
                           <option key={c.id} value={c.id}>{c.name}</option>
@@ -419,7 +419,7 @@ export function MemoryPanel({ addNotification }: MemoryPanelProps) {
       {/* Actions */}
       <div className="glass-morphism p-4 rounded-xl">
         <div className="flex items-center justify-between">
-          <h4 className="text-sm font-semibold text-purple-300">Memory Actions</h4>
+          <h4 className="text-sm font-semibold text-aurora-cyan">Memory Actions</h4>
           <div className="flex gap-2">
             <button
               onClick={exportMemories}
@@ -441,3 +441,4 @@ export function MemoryPanel({ addNotification }: MemoryPanelProps) {
     </div>
   )
 }
+

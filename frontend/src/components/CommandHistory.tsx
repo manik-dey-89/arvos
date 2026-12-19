@@ -79,7 +79,7 @@ function guestSince(): string {
 }
 
 const commandTypes = [
-  { id: 'all',     name: 'All',     icon: ClockIcon,              color: 'text-purple-400' },
+  { id: 'all',     name: 'All',     icon: ClockIcon,              color: 'text-aurora-cyan' },
   { id: 'voice',   name: 'Voice',   icon: MicrophoneIcon,         color: 'text-blue-400' },
   { id: 'text',    name: 'Text',    icon: ChatBubbleLeftRightIcon,color: 'text-green-400' },
   { id: 'media',   name: 'Media',  icon: FilmIcon,               color: 'text-red-400' },
@@ -223,7 +223,7 @@ export function CommandHistory({ addNotification }: CommandHistoryProps) {
       {/* Header + Stats */}
       <div className="glass-morphism p-5 rounded-xl">
         <div className="flex items-center justify-between mb-3">
-          <h3 className="text-lg font-semibold text-purple-300">Recent Activity</h3>
+          <h3 className="text-lg font-semibold text-aurora-cyan">Recent Activity</h3>
           <div className="flex items-center gap-2">
             <button onClick={() => loadActivity(searchQuery)} disabled={loading}
               className="p-1.5 bg-slate-700/50 hover:bg-slate-600/50 rounded-lg transition-colors disabled:opacity-50"
@@ -237,7 +237,7 @@ export function CommandHistory({ addNotification }: CommandHistoryProps) {
 
         {/* Stats */}
         <div className="grid grid-cols-4 gap-3 mb-4">
-          <div className="bg-slate-800/50 p-2.5 rounded-lg text-center">
+          <div className="bg-white/5 border border-aurora-cyan/10 p-2.5 rounded-lg text-center">
             <p className="text-xl font-bold text-white">{stats.total}</p>
             <p className="text-[11px] text-slate-400">Total</p>
           </div>
@@ -279,7 +279,7 @@ export function CommandHistory({ addNotification }: CommandHistoryProps) {
                 onClick={() => setSelectedType(type.id)}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs transition-all ${
                   selectedType === type.id
-                    ? 'bg-purple-600/20 text-purple-400 border border-purple-500/30'
+                    ? 'bg-aurora-cyan/15 text-aurora-cyan border border-aurora-cyan/30'
                     : 'text-slate-400 hover:text-white hover:bg-slate-700/50'
                 }`}
               >
@@ -296,14 +296,14 @@ export function CommandHistory({ addNotification }: CommandHistoryProps) {
         {/* List */}
         <div className="glass-morphism p-4 rounded-xl flex flex-col overflow-hidden">
           <div className="flex items-center justify-between mb-3">
-            <h4 className="font-semibold text-purple-300 text-sm">Activity Log</h4>
+            <h4 className="font-semibold text-aurora-cyan text-sm">Activity Log</h4>
             <span className="text-xs text-slate-400">{filtered.length} entries</span>
           </div>
 
           <div className="flex-1 overflow-y-auto space-y-2 min-h-0">
             {loading ? (
               <div className="flex flex-col items-center justify-center py-8">
-                <ArrowPathIcon className="w-6 h-6 text-purple-400 animate-spin mb-2" />
+                <ArrowPathIcon className="w-6 h-6 text-aurora-cyan animate-spin mb-2" />
                 <p className="text-sm text-slate-500">Loading activity…</p>
               </div>
             ) : filtered.length === 0 ? (
@@ -321,7 +321,7 @@ export function CommandHistory({ addNotification }: CommandHistoryProps) {
                     transition={{ delay: i * 0.03 }}
                     className={`p-3 rounded-lg cursor-pointer transition-all ${
                       selectedActivity?.id === item.id
-                        ? 'bg-purple-900/30 ring-1 ring-purple-500/50'
+                        ? 'bg-aurora-cyan/10 ring-1 ring-aurora-cyan/40'
                         : 'bg-slate-800/50 hover:bg-slate-700/50'
                     }`}
                     onClick={() => setSelectedActivity(item)}
@@ -357,7 +357,7 @@ export function CommandHistory({ addNotification }: CommandHistoryProps) {
         {/* Detail panel */}
         <div className="glass-morphism p-4 rounded-xl flex flex-col overflow-hidden">
           <div className="flex items-center justify-between mb-3">
-            <h4 className="font-semibold text-purple-300 text-sm">Details</h4>
+            <h4 className="font-semibold text-aurora-cyan text-sm">Details</h4>
             {selectedActivity && (
               <button onClick={() => replayCommand(selectedActivity)}
                 className="flex items-center gap-1 px-2.5 py-1 bg-slate-700/50 hover:bg-slate-600/50 rounded-lg text-xs text-slate-300 transition-colors"
@@ -391,7 +391,7 @@ export function CommandHistory({ addNotification }: CommandHistoryProps) {
 
                 {/* Command */}
                 <div>
-                  <p className="text-xs font-semibold text-purple-300 uppercase tracking-wide mb-1.5">Command</p>
+                  <p className="text-xs font-semibold text-aurora-cyan uppercase tracking-wide mb-1.5">Command</p>
                   <div className="p-3 bg-slate-800/60 rounded-lg">
                     <p className="text-slate-200 text-sm whitespace-pre-wrap break-words">{selectedActivity.command}</p>
                   </div>
@@ -399,7 +399,7 @@ export function CommandHistory({ addNotification }: CommandHistoryProps) {
 
                 {/* Response / Error */}
                 <div>
-                  <p className={`text-xs font-semibold uppercase tracking-wide mb-1.5 ${selectedActivity.success ? 'text-purple-300' : 'text-red-400'}`}>
+                  <p className={`text-xs font-semibold uppercase tracking-wide mb-1.5 ${selectedActivity.success ? 'text-aurora-cyan' : 'text-red-400'}`}>
                     {selectedActivity.success ? 'Response' : 'Error / Reason'}
                   </p>
                   <div className={`p-3 rounded-lg ${selectedActivity.success ? 'bg-slate-800/60' : 'bg-red-950/40 border border-red-500/30'}`}>
@@ -410,15 +410,15 @@ export function CommandHistory({ addNotification }: CommandHistoryProps) {
                 {/* Meta */}
                 <div className="grid grid-cols-3 gap-3">
                   <div>
-                    <p className="text-xs font-semibold text-purple-300 uppercase tracking-wide mb-1">Duration</p>
+                    <p className="text-xs font-semibold text-aurora-cyan uppercase tracking-wide mb-1">Duration</p>
                     <p className="text-slate-200 text-sm">{selectedActivity.duration}s</p>
                   </div>
                   <div>
-                    <p className="text-xs font-semibold text-purple-300 uppercase tracking-wide mb-1">Source</p>
+                    <p className="text-xs font-semibold text-aurora-cyan uppercase tracking-wide mb-1">Source</p>
                     <p className="text-slate-200 text-sm capitalize">{selectedActivity.source || 'ai'}</p>
                   </div>
                   <div>
-                    <p className="text-xs font-semibold text-purple-300 uppercase tracking-wide mb-1">Type</p>
+                    <p className="text-xs font-semibold text-aurora-cyan uppercase tracking-wide mb-1">Type</p>
                     <p className="text-slate-200 text-sm capitalize">{selectedActivity.type}</p>
                   </div>
                 </div>

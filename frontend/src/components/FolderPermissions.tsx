@@ -110,7 +110,7 @@ export function FolderPermissions({ addNotification }: FolderPermissionsProps) {
       <div className="glass-morphism p-5 rounded-xl">
         <div className="flex items-center gap-2 mb-1">
           <ShieldCheckIcon className="w-5 h-5 text-green-400" />
-          <h3 className="text-lg font-semibold text-purple-300">Folder Permissions</h3>
+          <h3 className="text-lg font-semibold text-aurora-cyan">Folder Permissions</h3>
         </div>
         <p className="text-xs text-slate-400 leading-relaxed">
           ARVOS only searches for files inside folders you explicitly authorize here.
@@ -120,7 +120,7 @@ export function FolderPermissions({ addNotification }: FolderPermissionsProps) {
 
       {/* Add folder */}
       <div className="glass-morphism p-5 rounded-xl">
-        <h4 className="text-sm font-semibold text-purple-300 mb-3">Authorize a New Folder</h4>
+        <h4 className="text-sm font-semibold text-aurora-cyan mb-3">Authorize a New Folder</h4>
         <div className="flex gap-2">
           <div className="flex-1 relative">
             <FolderOpenIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
@@ -130,7 +130,7 @@ export function FolderPermissions({ addNotification }: FolderPermissionsProps) {
               onChange={e => setNewPath(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && addFolder()}
               placeholder="e.g. C:\Users\YourName\Music"
-              className="w-full pl-9 pr-4 py-2.5 bg-slate-800/50 border border-slate-600/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-500 text-white placeholder-slate-400 text-sm font-mono"
+              className="w-full pl-9 pr-4 py-2.5 glass-input rounded-xl text-sm font-mono"
             />
           </div>
           <button
@@ -146,7 +146,7 @@ export function FolderPermissions({ addNotification }: FolderPermissionsProps) {
           </button>
         </div>
 
-        <div className="mt-3 p-3 bg-slate-800/30 rounded-lg flex items-start gap-2">
+        <div className="mt-3 p-3 bg-white/5 border border-aurora-cyan/10 rounded-lg flex items-start gap-2">
           <InformationCircleIcon className="w-4 h-4 text-blue-400 flex-shrink-0 mt-0.5" />
           <p className="text-xs text-slate-400">
             Windows example paths: <span className="text-slate-300 font-mono">C:\Users\YourName\Music</span>,{' '}
@@ -167,7 +167,7 @@ export function FolderPermissions({ addNotification }: FolderPermissionsProps) {
       {/* Authorized folders list */}
       <div className="glass-morphism p-5 rounded-xl">
         <div className="flex items-center justify-between mb-3">
-          <h4 className="text-sm font-semibold text-purple-300">
+          <h4 className="text-sm font-semibold text-aurora-cyan">
             Authorized Folders ({folders.length})
           </h4>
           <button
@@ -199,7 +199,7 @@ export function FolderPermissions({ addNotification }: FolderPermissionsProps) {
                   initial={{ opacity: 0, x: -10 }}
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: 10 }}
-                  className="flex items-center gap-3 p-3 bg-slate-800/50 rounded-xl"
+                  className="flex items-center gap-3 p-3 glass-card rounded-xl"
                 >
                   <CheckCircleIcon className="w-5 h-5 text-green-400 flex-shrink-0" />
                   <div className="flex-1 min-w-0">

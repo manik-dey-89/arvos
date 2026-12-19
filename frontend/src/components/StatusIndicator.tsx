@@ -54,7 +54,7 @@ export function StatusIndicator({ status }: StatusIndicatorProps) {
   const Icon = config.icon
 
   return (
-    <div className={`flex items-center gap-2 px-3 py-2 rounded-lg border ${config.bgColor} ${config.borderColor}`}>
+    <div className={`glass-card flex items-center gap-2 px-3 py-2 rounded-lg border ${config.bgColor} ${config.borderColor}`}>
       <div className="relative">
         <Icon className={`w-4 h-4 ${config.color}`} />
         {status === 'connecting' && (
@@ -65,11 +65,7 @@ export function StatusIndicator({ status }: StatusIndicatorProps) {
           />
         )}
         {status === 'connected' && (
-          <motion.div
-            className="absolute inset-0 rounded-full bg-green-400"
-            animate={{ scale: [1, 0, 1] }}
-            transition={{ duration: 2, repeat: Infinity }}
-          />
+          <div className="cyan-status-dot absolute inset-0" />
         )}
       </div>
       <span className={`text-xs font-medium ${config.color}`}>{config.text}</span>

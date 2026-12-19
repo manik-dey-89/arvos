@@ -89,7 +89,7 @@ export function SettingsPanel({ addNotification }: SettingsPanelProps) {
         return (
           <div className="space-y-6">
             <div>
-              <h4 className="text-lg font-semibold text-purple-300 mb-4">General Settings</h4>
+              <h4 className="text-lg font-semibold text-aurora-cyan mb-4">General Settings</h4>
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
@@ -99,7 +99,7 @@ export function SettingsPanel({ addNotification }: SettingsPanelProps) {
                   <button
                     onClick={() => updateSetting('voiceEnabled', !settings.voiceEnabled)}
                     className={`w-12 h-6 rounded-full transition-colors ${
-                      settings.voiceEnabled ? 'bg-purple-600' : 'bg-slate-600'
+                      settings.voiceEnabled ? 'bg-gradient-to-r from-cyan-500 to-violet-600' : 'bg-slate-700/50'
                     }`}
                   >
                     <div className={`w-5 h-5 bg-white rounded-full transition-transform ${
@@ -116,7 +116,7 @@ export function SettingsPanel({ addNotification }: SettingsPanelProps) {
                   <button
                     onClick={() => updateSetting('autoVoiceResponse', !settings.autoVoiceResponse)}
                     className={`w-12 h-6 rounded-full transition-colors ${
-                      settings.autoVoiceResponse ? 'bg-purple-600' : 'bg-slate-600'
+                      settings.autoVoiceResponse ? 'bg-gradient-to-r from-cyan-500 to-violet-600' : 'bg-slate-700/50'
                     }`}
                   >
                     <div className={`w-5 h-5 bg-white rounded-full transition-transform ${
@@ -133,7 +133,7 @@ export function SettingsPanel({ addNotification }: SettingsPanelProps) {
         return (
           <div className="space-y-6">
             <div>
-              <h4 className="text-lg font-semibold text-purple-300 mb-4">Voice Settings</h4>
+              <h4 className="text-lg font-semibold text-aurora-cyan mb-4">Voice Settings</h4>
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-slate-300 mb-2">
@@ -142,7 +142,7 @@ export function SettingsPanel({ addNotification }: SettingsPanelProps) {
                   <select
                     value={settings.voiceStyle}
                     onChange={(e) => updateSetting('voiceStyle', e.target.value)}
-                    className="w-full px-4 py-2 bg-slate-800/50 border border-slate-600/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-white"
+                    className="w-full px-4 py-2 glass-input rounded-lg"
                   >
                     <option value="polite">Polite</option>
                     <option value="friendly">Friendly</option>
@@ -189,7 +189,7 @@ export function SettingsPanel({ addNotification }: SettingsPanelProps) {
                   <button
                     onClick={() => updateSetting('voiceRecognition', !settings.voiceRecognition)}
                     className={`w-12 h-6 rounded-full transition-colors ${
-                      settings.voiceRecognition ? 'bg-purple-600' : 'bg-slate-600'
+                      settings.voiceRecognition ? 'bg-gradient-to-r from-cyan-500 to-violet-600' : 'bg-slate-700/50'
                     }`}
                   >
                     <div className={`w-5 h-5 bg-white rounded-full transition-transform ${
@@ -206,7 +206,7 @@ export function SettingsPanel({ addNotification }: SettingsPanelProps) {
         return (
           <div className="space-y-6">
             <div>
-              <h4 className="text-lg font-semibold text-purple-300 mb-4">Appearance</h4>
+              <h4 className="text-lg font-semibold text-aurora-cyan mb-4">Appearance</h4>
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-slate-300 mb-2">Theme</label>
@@ -223,8 +223,8 @@ export function SettingsPanel({ addNotification }: SettingsPanelProps) {
                           onClick={() => updateSetting('theme', theme.id)}
                           className={`flex flex-col items-center gap-2 p-4 rounded-lg border-2 transition-all ${
                             settings.theme === theme.id
-                              ? 'border-purple-500 bg-purple-600/20'
-                              : 'border-slate-600/50 bg-slate-800/50 hover:border-slate-500'
+                              ? 'border-aurora-cyan/60 bg-aurora-cyan/10'
+                              : 'border-white/10 bg-white/5 hover:border-aurora-cyan/30'
                           }`}
                         >
                           <Icon className="w-6 h-6" />
@@ -256,7 +256,7 @@ export function SettingsPanel({ addNotification }: SettingsPanelProps) {
                   <select
                     value={settings.fontSize}
                     onChange={(e) => updateSetting('fontSize', e.target.value)}
-                    className="w-full px-4 py-2 bg-slate-800/50 border border-slate-600/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-white"
+                    className="w-full px-4 py-2 glass-input rounded-lg"
                   >
                     <option value="small">Small</option>
                     <option value="medium">Medium</option>
@@ -272,7 +272,7 @@ export function SettingsPanel({ addNotification }: SettingsPanelProps) {
                   <button
                     onClick={() => updateSetting('compactMode', !settings.compactMode)}
                     className={`w-12 h-6 rounded-full transition-colors ${
-                      settings.compactMode ? 'bg-purple-600' : 'bg-slate-600'
+                      settings.compactMode ? 'bg-gradient-to-r from-cyan-500 to-violet-600' : 'bg-slate-700/50'
                     }`}
                   >
                     <div className={`w-5 h-5 bg-white rounded-full transition-transform ${
@@ -289,7 +289,7 @@ export function SettingsPanel({ addNotification }: SettingsPanelProps) {
         return (
           <div className="space-y-6">
             <div>
-              <h4 className="text-lg font-semibold text-purple-300 mb-4">Notifications</h4>
+              <h4 className="text-lg font-semibold text-aurora-cyan mb-4">Notifications</h4>
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
@@ -299,7 +299,7 @@ export function SettingsPanel({ addNotification }: SettingsPanelProps) {
                   <button
                     onClick={() => updateSetting('notificationsEnabled', !settings.notificationsEnabled)}
                     className={`w-12 h-6 rounded-full transition-colors ${
-                      settings.notificationsEnabled ? 'bg-purple-600' : 'bg-slate-600'
+                      settings.notificationsEnabled ? 'bg-gradient-to-r from-cyan-500 to-violet-600' : 'bg-slate-700/50'
                     }`}
                   >
                     <div className={`w-5 h-5 bg-white rounded-full transition-transform ${
@@ -316,7 +316,7 @@ export function SettingsPanel({ addNotification }: SettingsPanelProps) {
                   <button
                     onClick={() => updateSetting('soundAlerts', !settings.soundAlerts)}
                     className={`w-12 h-6 rounded-full transition-colors ${
-                      settings.soundAlerts ? 'bg-purple-600' : 'bg-slate-600'
+                      settings.soundAlerts ? 'bg-gradient-to-r from-cyan-500 to-violet-600' : 'bg-slate-700/50'
                     }`}
                   >
                     <div className={`w-5 h-5 bg-white rounded-full transition-transform ${
@@ -333,7 +333,7 @@ export function SettingsPanel({ addNotification }: SettingsPanelProps) {
                   <button
                     onClick={() => handleDesktopNotificationsToggle(!settings.desktopNotifications)}
                     className={`w-12 h-6 rounded-full transition-colors ${
-                      settings.desktopNotifications ? 'bg-purple-600' : 'bg-slate-600'
+                      settings.desktopNotifications ? 'bg-gradient-to-r from-cyan-500 to-violet-600' : 'bg-slate-700/50'
                     }`}
                   >
                     <div className={`w-5 h-5 bg-white rounded-full transition-transform ${
@@ -350,7 +350,7 @@ export function SettingsPanel({ addNotification }: SettingsPanelProps) {
         return (
           <div className="space-y-6">
             <div>
-              <h4 className="text-lg font-semibold text-purple-300 mb-4">Privacy & Security</h4>
+              <h4 className="text-lg font-semibold text-aurora-cyan mb-4">Privacy & Security</h4>
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
@@ -360,7 +360,7 @@ export function SettingsPanel({ addNotification }: SettingsPanelProps) {
                   <button
                     onClick={() => updateSetting('localProcessing', !settings.localProcessing)}
                     className={`w-12 h-6 rounded-full transition-colors ${
-                      settings.localProcessing ? 'bg-purple-600' : 'bg-slate-600'
+                      settings.localProcessing ? 'bg-gradient-to-r from-cyan-500 to-violet-600' : 'bg-slate-700/50'
                     }`}
                   >
                     <div className={`w-5 h-5 bg-white rounded-full transition-transform ${
@@ -377,7 +377,7 @@ export function SettingsPanel({ addNotification }: SettingsPanelProps) {
                   <button
                     onClick={() => updateSetting('dataCollection', !settings.dataCollection)}
                     className={`w-12 h-6 rounded-full transition-colors ${
-                      settings.dataCollection ? 'bg-purple-600' : 'bg-slate-600'
+                      settings.dataCollection ? 'bg-gradient-to-r from-cyan-500 to-violet-600' : 'bg-slate-700/50'
                     }`}
                   >
                     <div className={`w-5 h-5 bg-white rounded-full transition-transform ${
@@ -394,7 +394,7 @@ export function SettingsPanel({ addNotification }: SettingsPanelProps) {
         return (
           <div className="space-y-6">
             <div>
-              <h4 className="text-lg font-semibold text-purple-300 mb-4">System Settings</h4>
+              <h4 className="text-lg font-semibold text-aurora-cyan mb-4">System Settings</h4>
 
               <div className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-3 text-amber-400 text-sm mb-4">
                 ⚠️ Auto Start, System Tray, and Minimize to Tray require the Electron/desktop app to take effect. Preferences are saved.
@@ -409,7 +409,7 @@ export function SettingsPanel({ addNotification }: SettingsPanelProps) {
                   <button
                     onClick={() => updateSetting('autoStart', !settings.autoStart)}
                     className={`w-12 h-6 rounded-full transition-colors ${
-                      settings.autoStart ? 'bg-purple-600' : 'bg-slate-600'
+                      settings.autoStart ? 'bg-gradient-to-r from-cyan-500 to-violet-600' : 'bg-slate-700/50'
                     }`}
                   >
                     <div className={`w-5 h-5 bg-white rounded-full transition-transform ${
@@ -426,7 +426,7 @@ export function SettingsPanel({ addNotification }: SettingsPanelProps) {
                   <button
                     onClick={() => updateSetting('systemTray', !settings.systemTray)}
                     className={`w-12 h-6 rounded-full transition-colors ${
-                      settings.systemTray ? 'bg-purple-600' : 'bg-slate-600'
+                      settings.systemTray ? 'bg-gradient-to-r from-cyan-500 to-violet-600' : 'bg-slate-700/50'
                     }`}
                   >
                     <div className={`w-5 h-5 bg-white rounded-full transition-transform ${
@@ -443,7 +443,7 @@ export function SettingsPanel({ addNotification }: SettingsPanelProps) {
                   <button
                     onClick={() => updateSetting('minimizeToTray', !settings.minimizeToTray)}
                     className={`w-12 h-6 rounded-full transition-colors ${
-                      settings.minimizeToTray ? 'bg-purple-600' : 'bg-slate-600'
+                      settings.minimizeToTray ? 'bg-gradient-to-r from-cyan-500 to-violet-600' : 'bg-slate-700/50'
                     }`}
                   >
                     <div className={`w-5 h-5 bg-white rounded-full transition-transform ${
@@ -460,7 +460,7 @@ export function SettingsPanel({ addNotification }: SettingsPanelProps) {
         return (
           <div className="space-y-6">
             <div>
-              <h4 className="text-lg font-semibold text-purple-300 mb-4">API Settings</h4>
+              <h4 className="text-lg font-semibold text-aurora-cyan mb-4">API Settings</h4>
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-slate-300 mb-2">LLM API Endpoint</label>
@@ -469,7 +469,7 @@ export function SettingsPanel({ addNotification }: SettingsPanelProps) {
                     value={settings.llmApiEndpoint}
                     placeholder="https://api.openai.com (leave empty for local Ollama)"
                     onChange={(e) => updateSetting('llmApiEndpoint', e.target.value)}
-                    className="w-full px-4 py-2 bg-slate-800/50 border border-slate-600/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-white placeholder-slate-500"
+                    className="w-full px-4 py-2 glass-input rounded-lg placeholder-slate-500"
                   />
                 </div>
 
@@ -479,7 +479,7 @@ export function SettingsPanel({ addNotification }: SettingsPanelProps) {
                     type="password"
                     value={settings.llmApiKey}
                     onChange={(e) => updateSetting('llmApiKey', e.target.value)}
-                    className="w-full px-4 py-2 bg-slate-800/50 border border-slate-600/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-white"
+                    className="w-full px-4 py-2 glass-input rounded-lg"
                   />
                 </div>
 
@@ -489,7 +489,7 @@ export function SettingsPanel({ addNotification }: SettingsPanelProps) {
                     type="text"
                     value={settings.llmModel}
                     onChange={(e) => updateSetting('llmModel', e.target.value)}
-                    className="w-full px-4 py-2 bg-slate-800/50 border border-slate-600/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-white"
+                    className="w-full px-4 py-2 glass-input rounded-lg"
                   />
                 </div>
 
@@ -499,7 +499,7 @@ export function SettingsPanel({ addNotification }: SettingsPanelProps) {
                     type="password"
                     value={settings.youtubeApiKey}
                     onChange={(e) => updateSetting('youtubeApiKey', e.target.value)}
-                    className="w-full px-4 py-2 bg-slate-800/50 border border-slate-600/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-white"
+                    className="w-full px-4 py-2 glass-input rounded-lg"
                   />
                 </div>
 
@@ -509,7 +509,7 @@ export function SettingsPanel({ addNotification }: SettingsPanelProps) {
                     type="password"
                     value={settings.spotifyClientId}
                     onChange={(e) => updateSetting('spotifyClientId', e.target.value)}
-                    className="w-full px-4 py-2 bg-slate-800/50 border border-slate-600/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-white"
+                    className="w-full px-4 py-2 glass-input rounded-lg"
                   />
                 </div>
 
@@ -519,7 +519,7 @@ export function SettingsPanel({ addNotification }: SettingsPanelProps) {
                     type="password"
                     value={settings.weatherApiKey}
                     onChange={(e) => updateSetting('weatherApiKey', e.target.value)}
-                    className="w-full px-4 py-2 bg-slate-800/50 border border-slate-600/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-white"
+                    className="w-full px-4 py-2 glass-input rounded-lg"
                   />
                 </div>
 
@@ -529,7 +529,7 @@ export function SettingsPanel({ addNotification }: SettingsPanelProps) {
                     type="password"
                     value={settings.newsApiKey}
                     onChange={(e) => updateSetting('newsApiKey', e.target.value)}
-                    className="w-full px-4 py-2 bg-slate-800/50 border border-slate-600/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-white"
+                    className="w-full px-4 py-2 glass-input rounded-lg"
                   />
                 </div>
               </div>
@@ -546,7 +546,7 @@ export function SettingsPanel({ addNotification }: SettingsPanelProps) {
     <div className="h-full flex flex-col space-y-6">
       {/* Settings Header */}
       <div className="glass-morphism p-6 rounded-xl">
-        <h3 className="text-lg font-semibold mb-4 text-purple-300">Settings</h3>
+        <h3 className="text-lg font-semibold mb-4 text-aurora-cyan">Settings</h3>
         
         <div className="flex gap-2 flex-wrap">
           {sections.map((section) => {
@@ -557,8 +557,8 @@ export function SettingsPanel({ addNotification }: SettingsPanelProps) {
                 onClick={() => setActiveSection(section.id)}
                 className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all ${
                   activeSection === section.id
-                    ? 'bg-purple-600/20 text-purple-400 border border-purple-500/30'
-                    : 'text-slate-400 hover:text-white hover:bg-slate-700/50'
+                    ? 'bg-aurora-cyan/15 text-aurora-cyan border border-aurora-cyan/30'
+                    : 'text-slate-400 hover:text-white hover:bg-white/5'
                 }`}
               >
                 <Icon className="w-4 h-4" />
@@ -577,7 +577,7 @@ export function SettingsPanel({ addNotification }: SettingsPanelProps) {
       {/* Actions */}
       <div className="glass-morphism p-4 rounded-xl">
         <div className="flex items-center justify-between">
-          <h4 className="text-sm font-semibold text-purple-300">Settings Management</h4>
+          <h4 className="text-sm font-semibold text-aurora-cyan">Settings Management</h4>
           <div className="flex gap-2">
             <button
               onClick={handleImport}
@@ -607,7 +607,7 @@ export function SettingsPanel({ addNotification }: SettingsPanelProps) {
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="bg-slate-900 border border-slate-700 rounded-2xl p-6 max-w-sm w-full mx-4 shadow-2xl"
+            className="glass-card border border-aurora-cyan/20 rounded-2xl p-6 max-w-sm w-full mx-4 shadow-2xl"
           >
             <h3 className="text-lg font-semibold text-white mb-2">Reset All Settings?</h3>
             <p className="text-slate-400 text-sm mb-6">
@@ -616,7 +616,7 @@ export function SettingsPanel({ addNotification }: SettingsPanelProps) {
             <div className="flex gap-3 justify-end">
               <button
                 onClick={() => setShowResetConfirm(false)}
-                className="px-4 py-2 text-sm text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors"
+                className="px-4 py-2 text-sm text-slate-400 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg transition-colors"
               >
                 Cancel
               </button>
@@ -637,3 +637,5 @@ export function SettingsPanel({ addNotification }: SettingsPanelProps) {
     </div>
   )
 }
+
+

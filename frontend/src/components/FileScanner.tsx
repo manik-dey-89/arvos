@@ -213,7 +213,7 @@ export function FileScanner({ addNotification }: FileScannerProps) {
     <div className="h-full flex flex-col space-y-4">
       {/* Drop Zone */}
       <div className="glass-morphism p-6 rounded-xl">
-        <h3 className="text-lg font-semibold mb-3 text-purple-300">Smart File Scanner</h3>
+        <h3 className="text-lg font-semibold mb-3 text-aurora-cyan">Smart File Scanner</h3>
         <p className="text-xs text-slate-400 mb-4">
           Drop files to extract their actual content and generate an AI-powered summary. Supports PDF, DOCX, TXT, XLSX.
         </p>
@@ -222,14 +222,14 @@ export function FileScanner({ addNotification }: FileScannerProps) {
           {...getRootProps()}
           className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-all ${
             isDragActive
-              ? 'border-purple-400 bg-purple-600/10'
-              : 'border-slate-600 hover:border-purple-500/50 bg-slate-800/30 hover:bg-slate-800/50'
+              ? 'border-aurora-cyan bg-aurora-cyan/10'
+              : 'border-white/10 hover:border-aurora-cyan/40 bg-white/3 hover:bg-white/5'
           }`}
         >
           <input {...getInputProps()} />
-          <DocumentArrowUpIcon className="w-14 h-14 text-purple-400 mx-auto mb-3" />
+          <DocumentArrowUpIcon className="w-14 h-14 text-aurora-cyan mx-auto mb-3" />
           {isDragActive ? (
-            <p className="text-purple-300 font-semibold">Drop to scan…</p>
+            <p className="text-aurora-cyan font-semibold">Drop to scan…</p>
           ) : (
             <>
               <p className="text-slate-300 font-semibold mb-1">Drag & drop files, or click to select</p>
@@ -249,7 +249,7 @@ export function FileScanner({ addNotification }: FileScannerProps) {
             >
               <div className="flex justify-between text-sm mb-1.5">
                 <span className="text-slate-300">{scanStep}</span>
-                <span className="text-purple-400">{scanProgress}%</span>
+                <span className="text-aurora-cyan">{scanProgress}%</span>
               </div>
               <div className="w-full bg-slate-700/50 rounded-full h-2">
                 <motion.div
@@ -267,7 +267,7 @@ export function FileScanner({ addNotification }: FileScannerProps) {
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Files List */}
         <div className="glass-morphism p-5 rounded-xl overflow-hidden flex flex-col">
-          <h4 className="font-semibold text-purple-300 mb-3 text-sm">Scanned Files ({scannedFiles.length})</h4>
+          <h4 className="font-semibold text-aurora-cyan mb-3 text-sm">Scanned Files ({scannedFiles.length})</h4>
           <div className="flex-1 space-y-2 overflow-y-auto">
             {scannedFiles.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 text-slate-500">
@@ -283,8 +283,8 @@ export function FileScanner({ addNotification }: FileScannerProps) {
                   animate={{ opacity: 1, x: 0 }}
                   className={`p-3 rounded-lg cursor-pointer transition-all ${
                     selectedFile?.id === file.id
-                      ? 'bg-purple-900/30 ring-1 ring-purple-500/50'
-                      : 'bg-slate-800/50 hover:bg-slate-700/50'
+                      ? 'bg-aurora-cyan/10 ring-1 ring-aurora-cyan/40'
+                      : 'bg-white/5 hover:bg-white/8'
                   }`}
                   onClick={() => setSelectedFile(file)}
                 >
@@ -318,7 +318,7 @@ export function FileScanner({ addNotification }: FileScannerProps) {
         {/* Content Preview */}
         <div className="glass-morphism p-5 rounded-xl overflow-hidden flex flex-col">
           <div className="flex items-center justify-between mb-3">
-            <h4 className="font-semibold text-purple-300 text-sm">Extracted Content</h4>
+            <h4 className="font-semibold text-aurora-cyan text-sm">Extracted Content</h4>
             {selectedFile && !selectedFile.error && (
               <div className="flex items-center gap-2">
                 {/* Tab switcher */}
@@ -327,7 +327,7 @@ export function FileScanner({ addNotification }: FileScannerProps) {
                     onClick={() => setActiveView('summary')}
                     className={`px-3 py-1 text-xs flex items-center gap-1 transition-colors ${
                       activeView === 'summary'
-                        ? 'bg-purple-600/30 text-purple-300'
+                        ? 'bg-purple-600/30 text-aurora-cyan'
                         : 'text-slate-400 hover:text-white'
                     }`}
                   >
@@ -337,7 +337,7 @@ export function FileScanner({ addNotification }: FileScannerProps) {
                     onClick={() => setActiveView('text')}
                     className={`px-3 py-1 text-xs flex items-center gap-1 transition-colors ${
                       activeView === 'text'
-                        ? 'bg-indigo-600/30 text-indigo-300'
+                        ? 'bg-aurora-violet/15 text-purple-300'
                         : 'text-slate-400 hover:text-white'
                     }`}
                   >
@@ -362,7 +362,7 @@ export function FileScanner({ addNotification }: FileScannerProps) {
             )}
           </div>
 
-          <div className="flex-1 bg-slate-800/50 rounded-lg p-4 overflow-y-auto min-h-0">
+          <div className="flex-1 bg-white/5 border border-aurora-cyan/10 rounded-lg p-4 overflow-y-auto min-h-0">
             {!selectedFile ? (
               <div className="flex flex-col items-center justify-center h-full text-slate-500">
                 <EyeIcon className="w-12 h-12 mb-3 opacity-40" />
@@ -400,8 +400,8 @@ export function FileScanner({ addNotification }: FileScannerProps) {
                     {selectedFile.summary ? (
                       <>
                         <div className="flex items-center gap-1.5 mb-2">
-                          <SparklesIcon className="w-4 h-4 text-purple-400" />
-                          <span className="text-purple-400 text-xs font-semibold uppercase tracking-wide">AI Summary</span>
+                          <SparklesIcon className="w-4 h-4 text-aurora-cyan" />
+                          <span className="text-aurora-cyan text-xs font-semibold uppercase tracking-wide">AI Summary</span>
                         </div>
                         <pre className="text-slate-200 text-sm whitespace-pre-wrap font-sans leading-relaxed">
                           {selectedFile.summary}

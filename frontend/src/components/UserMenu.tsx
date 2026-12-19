@@ -35,7 +35,7 @@ export function UserMenu({ onOpenAuth }: UserMenuProps) {
     return (
       <div className="flex gap-2">
         <button onClick={() => onOpenAuth('signup')}
-          className="px-3 py-1.5 bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/30 rounded-lg text-xs text-indigo-300 transition-all"
+          className="px-3 py-1.5 btn-glass rounded-lg text-xs text-aurora-cyan"
         >
           Sign Up
         </button>
@@ -51,9 +51,9 @@ export function UserMenu({ onOpenAuth }: UserMenuProps) {
   return (
     <div ref={ref} className="relative">
       <button onClick={() => setOpen(v => !v)}
-        className="flex items-center gap-2 px-3 py-1.5 bg-slate-800/60 hover:bg-slate-700/60 rounded-lg transition-colors"
+        className="flex items-center gap-2 px-3 py-1.5 glass-card rounded-lg transition-all hover:border-aurora-cyan/30"
       >
-        <div className="w-6 h-6 rounded-full bg-gradient-to-br from-indigo-500 to-purple-500 flex items-center justify-center text-white text-xs font-bold">
+        <div className="w-6 h-6 rounded-full bg-gradient-to-br from-cyan-500 to-violet-600 flex items-center justify-center text-white text-xs font-bold">
           {user.name?.[0]?.toUpperCase() || 'U'}
         </div>
         <span className="text-sm text-slate-200 max-w-[100px] truncate">{user.name || 'User'}</span>

@@ -254,7 +254,7 @@ export function ImageGeneratorPanel({ conversationId, initialPrompt, onImageGene
 
         {/* ── History panel ───────────────────────────────── */}
         {showHistory && (
-          <div className="bg-slate-800/40 rounded-xl border border-slate-700/40 p-3">
+          <div className="glass-card rounded-xl p-3">
             <h4 className="text-xs text-slate-400 font-medium mb-2">Recent Generations</h4>
             {history.length === 0 ? (
               <p className="text-xs text-slate-500">No history yet.</p>
@@ -284,13 +284,13 @@ export function ImageGeneratorPanel({ conversationId, initialPrompt, onImageGene
             onKeyDown={e => { if (e.key === 'Enter' && e.ctrlKey) generate() }}
             placeholder="Describe the image you want to generate… (Ctrl+Enter to generate)"
             rows={3}
-            className="w-full px-3 py-2.5 bg-slate-800/60 border border-slate-700/50 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 placeholder-slate-500 resize-none"
+            className="w-full px-3 py-2.5 glass-input rounded-xl text-sm resize-none"
           />
           {/* Quick prompts */}
           <div className="flex flex-wrap gap-1.5 mt-2">
             {QUICK_PROMPTS.map((q, i) => (
               <button key={i} onClick={() => setPrompt(q)}
-                className="text-[10px] px-2 py-1 bg-slate-800/50 hover:bg-slate-700/50 border border-slate-700/40 hover:border-purple-500/40 rounded-lg text-slate-400 hover:text-slate-200 transition-all">
+                className="text-[10px] px-2 py-1 bg-white/5 hover:bg-white/8 border border-white/10 hover:border-aurora-cyan/30 rounded-lg text-slate-400 hover:text-slate-200 transition-all">
                 {q.length > 30 ? q.slice(0, 30) + '…' : q}
               </button>
             ))}
@@ -305,8 +305,8 @@ export function ImageGeneratorPanel({ conversationId, initialPrompt, onImageGene
               <button key={s.label} onClick={() => setSelectedStyle(s)}
                 className={`px-2.5 py-1.5 text-xs rounded-lg font-medium transition-all ${
                   selectedStyle.label === s.label
-                    ? 'bg-purple-600/30 text-purple-300 border border-purple-500/40'
-                    : 'text-slate-400 hover:text-white bg-slate-800/50 hover:bg-slate-700/50 border border-transparent'
+                    ? 'bg-aurora-cyan/15 text-aurora-cyan border border-aurora-cyan/30'
+                    : 'text-slate-400 hover:text-white bg-white/5 hover:bg-white/8 border border-transparent'
                 }`}>
                 {s.label}
               </button>
@@ -322,8 +322,8 @@ export function ImageGeneratorPanel({ conversationId, initialPrompt, onImageGene
               <button key={r.label} onClick={() => setSelectedRatio(r)}
                 className={`flex flex-col items-center gap-1 py-2 rounded-xl text-xs font-medium transition-all border ${
                   selectedRatio.label === r.label
-                    ? 'bg-indigo-600/20 text-indigo-300 border-indigo-500/40'
-                    : 'text-slate-400 hover:text-white bg-slate-800/50 hover:bg-slate-700/50 border-transparent'
+                    ? 'bg-aurora-cyan/15 text-aurora-cyan border-aurora-cyan/30'
+                    : 'text-slate-400 hover:text-white bg-white/5 hover:bg-white/8 border-transparent'
                 }`}>
                 <span className="text-base">{r.icon}</span>
                 <span>{r.label}</span>
@@ -347,7 +347,7 @@ export function ImageGeneratorPanel({ conversationId, initialPrompt, onImageGene
               {[1, 2, 3, 4].map(n => (
                 <button key={n} onClick={() => setNumImages(n)}
                   className={`flex-1 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                    numImages === n ? 'bg-indigo-600/30 text-indigo-300 border border-indigo-500/40' : 'bg-slate-800/50 text-slate-400 hover:text-white'
+                    numImages === n ? 'bg-aurora-cyan/15 text-aurora-cyan border border-aurora-cyan/30' : 'bg-white/5 text-slate-400 hover:text-white'
                   }`}>{n}</button>
               ))}
             </div>
@@ -369,7 +369,7 @@ export function ImageGeneratorPanel({ conversationId, initialPrompt, onImageGene
               <motion.div initial={{ height:0,opacity:0 }} animate={{ height:'auto',opacity:1 }} exit={{ height:0,opacity:0 }} className="overflow-hidden">
                 <textarea value={negativePrompt} onChange={e => setNegativePrompt(e.target.value)}
                   rows={2}
-                  className="w-full mt-2 px-3 py-2 bg-slate-800/60 border border-slate-700/50 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 placeholder-slate-500 resize-none"
+                  className="w-full mt-2 px-3 py-2 glass-input rounded-xl text-sm resize-none"
                 />
               </motion.div>
             )}
@@ -393,8 +393,8 @@ export function ImageGeneratorPanel({ conversationId, initialPrompt, onImageGene
         <button onClick={generate} disabled={!prompt.trim() || generating}
           className={`w-full py-3 rounded-xl font-semibold text-sm transition-all flex items-center justify-center gap-2 ${
             !prompt.trim() || generating
-              ? 'bg-slate-700/50 text-slate-500 cursor-not-allowed'
-              : 'bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white shadow-lg shadow-purple-500/20'
+              ? 'bg-white/5 text-slate-500 cursor-not-allowed'
+              : 'btn-primary-aurora text-white shadow-lg'
           }`}
         >
           {generating ? (
@@ -408,9 +408,9 @@ export function ImageGeneratorPanel({ conversationId, initialPrompt, onImageGene
         {generating && (
           <div className="grid grid-cols-2 gap-3">
             {Array.from({ length: numImages }).map((_, i) => (
-              <div key={i} className="aspect-square bg-slate-800/50 rounded-xl flex items-center justify-center border border-slate-700/40">
+              <div key={i} className="aspect-square bg-white/5 rounded-xl flex items-center justify-center border border-aurora-cyan/15">
                 <div className="text-center space-y-2">
-                  <div className="w-8 h-8 border-2 border-purple-500/30 border-t-purple-500 rounded-full animate-spin mx-auto" />
+                  <div className="w-8 h-8 border-2 border-aurora-cyan/30 border-t-aurora-cyan rounded-full animate-spin mx-auto" />
                   <p className="text-[10px] text-slate-500">Generating…</p>
                 </div>
               </div>
@@ -479,3 +479,4 @@ export function ImageGeneratorPanel({ conversationId, initialPrompt, onImageGene
     </div>
   )
 }
+

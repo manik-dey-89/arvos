@@ -107,9 +107,9 @@ export const ChatHistory = forwardRef<ChatHistoryHandle, ChatHistoryProps>(
     return (
       <div className="flex flex-col h-full bg-slate-900/80 border-r border-slate-800/50">
         {/* Header */}
-        <div className="p-3 border-b border-slate-800/50 space-y-2">
+        <div className="p-3 border-b border-aurora-cyan/10 space-y-2">
           <button onClick={onNew}
-            className="w-full flex items-center gap-2 px-3 py-2.5 bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/30 rounded-xl text-indigo-300 text-sm font-medium transition-all"
+            className="w-full flex items-center gap-2 px-3 py-2.5 btn-glass rounded-xl text-aurora-cyan text-sm font-medium"
           >
             <PlusIcon className="w-4 h-4 flex-shrink-0"/>
             New Conversation
@@ -120,7 +120,7 @@ export const ChatHistory = forwardRef<ChatHistoryHandle, ChatHistoryProps>(
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder="Search history…"
-              className="w-full pl-8 pr-3 py-2 bg-slate-800/50 rounded-xl text-white text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500 placeholder-slate-600"
+              className="w-full pl-8 pr-3 py-2 glass-input rounded-xl text-xs"
             />
           </div>
         </div>
@@ -143,10 +143,10 @@ export const ChatHistory = forwardRef<ChatHistoryHandle, ChatHistoryProps>(
               <motion.div key={c.id}
                 initial={{ opacity:0, x:-6 }} animate={{ opacity:1, x:0 }} exit={{ opacity:0, x:-6 }}
                 onClick={() => onSelect(c.id)}
-                className={`group px-3 py-2.5 cursor-pointer transition-colors border-b border-slate-800/30 ${
+                className={`group px-3 py-2.5 cursor-pointer transition-colors border-b border-aurora-cyan/5 ${
                   activeConvId === c.id
-                    ? 'bg-indigo-600/15 border-l-2 border-l-indigo-500'
-                    : 'hover:bg-slate-800/40'
+                    ? 'bg-aurora-cyan/10 border-l-2 border-l-aurora-cyan'
+                    : 'hover:bg-white/5'
                 }`}
               >
                 {editId === c.id ? (
@@ -159,7 +159,7 @@ export const ChatHistory = forwardRef<ChatHistoryHandle, ChatHistoryProps>(
                         if (e.key === 'Escape') setEditId(null)
                       }}
                       autoFocus
-                      className="flex-1 text-xs bg-slate-800 text-white px-2 py-1 rounded focus:outline-none"
+                      className="flex-1 text-xs glass-input px-2 py-1 rounded focus:outline-none"
                     />
                     <button onClick={() => saveEdit(c.id)} className="p-1 text-green-400 hover:text-green-300">
                       <CheckIcon className="w-3.5 h-3.5"/>
