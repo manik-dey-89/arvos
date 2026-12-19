@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence, useMotionValue, useSpring, useTransform } from 'framer-motion'
 import {
   MessageSquare,
   Mic,
@@ -38,6 +38,8 @@ import { FolderPermissions }  from '@/components/FolderPermissions'
 import { AuthModal }          from '@/components/AuthModal'
 import { UserMenu }           from '@/components/UserMenu'
 import { ArvosLogo }          from '@/components/ArvosLogo'
+import { EnergyRing }         from '@/components/EnergyRing'
+import { LiveActivityChart }  from '@/components/LiveActivityChart'
 import { useSettings }        from '@/contexts/SettingsContext'
 import { useAuth }            from '@/contexts/AuthContext'
 import { playNotificationSound, fireDesktopNotification } from '@/lib/notifications'
@@ -149,10 +151,13 @@ function Sidebar({ activeTab, setActiveTab, isOpen, onToggle, isMobile, status }
       {isMobile && isOpen && <div className="fixed inset-0 bg-black/70 z-40 backdrop-blur-sm" onClick={onToggle} />}
       <motion.aside initial={false}
         animate={{ width: isOpen ? (isMobile ? '100%' : 280) : 80, x: isMobile && !isOpen ? -280 : 0 }}
+        style={{ backgroundImage: 'linear-gradient(180deg, rgba(6,182,212,0.03) 0%, transparent 50%, rgba(139,92,246,0.03) 100%)' }}
         className="fixed md:relative z-50 h-full bg-midnight-navy/80 backdrop-blur-2xl border-r border-aurora-cyan/10 shadow-[0_0_30px_rgba(6,182,212,0.05)] flex flex-col shadow-2xl"
       >
-        <div className="p-6 border-b border-aurora-cyan/10">
-          <div className="flex items-center gap-3">
+        <div className="p-6 border-b border-aurora-cyan/10 relative">
+          <div className="absolute inset-0 opacity-20 pointer-events-none"
+            style={{ background: 'radial-gradient(ellipse at center, rgba(6,182,212,0.15) 0%, transparent 70%)', animation: 'breathing 4s ease-in-out infinite' }} />
+          <div className="flex items-center gap-3 relative z-10">
             {isOpen ? (
               <motion.div initial={{ opacity:0,x:-20 }} animate={{ opacity:1,x:0 }} className="flex items-center gap-2 flex-1 min-w-0">
                 <ArvosLogo variant="horizontal" size={44} showGlow className="opacity-90" />
@@ -167,20 +172,33 @@ function Sidebar({ activeTab, setActiveTab, isOpen, onToggle, isMobile, status }
             )}
           </div>
         </div>
-        <nav className="flex-1 p-4 space-y-2">
+        <nav className="flex-1 p-4 space-y-2 relative">
           {navItems.map(item => (
             <button key={item.id}
               onClick={() => { setActiveTab(item.id); if (isMobile) onToggle() }}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 ${
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 relative overflow-hidden group ${
                 activeTab === item.id
-                  ? 'bg-gradient-to-r from-cyan-500/10 via-violet-600/10 to-purple-500/10 text-cyan-400 border-l-2 border-l-cyan-500/60 border border-cyan-500/20'
-                  : 'text-white/50 hover:bg-aurora-cyan/5 hover:text-white hover:border-l-2 hover:border-l-cyan-500/30'
+                  ? 'text-cyan-400 border border-cyan-500/20'
+                  : 'text-white/50 hover:text-white'
               }`}
             >
-              <item.icon className="w-5 h-5" />
-              {isOpen && <span className="font-medium whitespace-nowrap">{item.label}</span>}
+              {activeTab === item.id && (
+                <motion.div layoutId="active-nav-indicator"
+                  className="absolute inset-0 rounded-xl bg-gradient-to-r from-cyan-500/10 via-violet-600/10 to-purple-500/10"
+                  transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+                />
+              )}
+              {/* Hover shimmer */}
+              <span className="absolute inset-0 rounded-xl opacity-0 group-hover:opacity-100 bg-gradient-to-r from-transparent via-cyan-500/5 to-transparent transition-opacity duration-300 pointer-events-none" />
+              {/* Active left bar */}
+              <span className="absolute left-0 top-0 bottom-0 w-0.5 rounded-full"
+                style={activeTab === item.id
+                  ? { background: 'linear-gradient(to bottom, #06b6d4, #8b5cf6)', opacity: 1 }
+                  : { opacity: 0 }} />
+              <item.icon className="w-5 h-5 relative z-10" />
+              {isOpen && <span className="font-medium whitespace-nowrap relative z-10">{item.label}</span>}
               {activeTab === item.id && isOpen && (
-                <motion.div className="ml-auto w-1.5 h-1.5 rounded-full bg-cyan-400"
+                <motion.div className="ml-auto w-1.5 h-1.5 rounded-full bg-cyan-400 relative z-10"
                   animate={{ scale:[1,1.5,1] }} transition={{ repeat:Infinity, duration:2 }} />
               )}
             </button>
@@ -692,9 +710,27 @@ function VoiceAssistantPage({ addNotification }: { addNotification: (msg: string
               />
             ))}
 
+            {vs === 'idle' && [0,1,2].map(i => (
+              <motion.div key={`idle-ring-${i}`}
+                className="absolute rounded-full border border-cyan-500/15"
+                style={{ width: 176 + i*48, height: 176 + i*48 }}
+                animate={{ scale:[1, 1.08, 1], opacity:[0.3 - i*0.08, 0.1, 0.3 - i*0.08] }}
+                transition={{ repeat:Infinity, duration:2 + i*0.5, delay:i*0.6, ease:'easeInOut' }}
+              />
+            ))}
+
+            {isProcessing && (
+              <motion.div className="absolute rounded-full border-2 border-purple-500/40"
+                style={{ width: 220, height: 220 }}
+                animate={{ rotate: 360 }}
+                transition={{ repeat:Infinity, duration:2, ease:'linear' }}
+              />
+            )}
+
             <button onClick={toggleMic} disabled={isProcessing}
               className={`relative w-44 h-44 rounded-full flex items-center justify-center shadow-2xl
                 transition-all duration-300 focus:outline-none focus:ring-4 focus:ring-indigo-500/40
+                ${vs==='idle' ? 'animate-breathing' : ''}
                 ${vs==='idle'      ? 'bg-gradient-to-br from-cyan-500 via-violet-600 to-purple-600 hover:scale-105 shadow-cyan-500/30' :
                   vs==='listening' ? 'bg-gradient-to-br from-red-500 via-orange-500 to-amber-400 shadow-orange-500/40' :
                   vs==='thinking'  ? 'bg-gradient-to-br from-purple-600 via-blue-600 to-indigo-700 shadow-purple-500/40' :
@@ -835,6 +871,16 @@ function VoiceAssistantPage({ addNotification }: { addNotification: (msg: string
             ))}
           </div>
         </div>
+
+        {vs === 'idle' && (
+          <motion.div initial={{ opacity:0, y:10 }} animate={{ opacity:1, y:0 }} transition={{ delay:0.3 }}
+            className="flex justify-center gap-6 py-2"
+          >
+            <EnergyRing size={72} color="cyan"   value={87} label="VAD" sublabel="Active"  speed="slow" />
+            <EnergyRing size={72} color="violet" value={94} label="NLP" sublabel="Ready"   speed="medium" />
+            <EnergyRing size={72} color="purple" value={99} label="TTS" sublabel="Online"  speed="fast" />
+          </motion.div>
+        )}
 
         {/* ── Toolbar ──────────────────────────────────────────── */}
         <div className="flex justify-between items-center flex-wrap gap-2">
@@ -983,11 +1029,26 @@ function DashboardPage({ addNotification, expandedSection, toggleSection }: {
   ]
   return (
     <div className="max-w-7xl mx-auto">
+      <motion.div initial={{ opacity:0, y:-16 }} animate={{ opacity:1, y:0 }} transition={{ duration:0.5 }}
+        className="mb-6 space-y-4"
+      >
+        {/* System stats row */}
+        <div className="flex items-center gap-4 flex-wrap">
+          <EnergyRing size={64} color="cyan"   value={99.8} label="99.8%" sublabel="Uptime"  speed="slow" />
+          <EnergyRing size={64} color="violet" value={85}   label="15ms"  sublabel="Latency" speed="medium" />
+          <EnergyRing size={64} color="purple" value={100}  label="100%"  sublabel="AI Ready" speed="fast" />
+          <div className="flex-1 min-w-48">
+            <LiveActivityChart />
+          </div>
+        </div>
+      </motion.div>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {sections.map(s => (
-          <DashboardCard key={s.id} id={s.id} name={s.name} icon={s.icon} gradient={s.gradient}
-            isExpanded={expandedSection===s.id} onToggle={() => toggleSection(s.id)}
-          >{s.component}</DashboardCard>
+        {sections.map((s, i) => (
+          <motion.div key={s.id} initial={{ opacity:0, y:24 }} animate={{ opacity:1, y:0 }} transition={{ delay: i * 0.08, duration: 0.35 }}>
+            <DashboardCard id={s.id} name={s.name} icon={s.icon} gradient={s.gradient}
+              isExpanded={expandedSection===s.id} onToggle={() => toggleSection(s.id)}
+            >{s.component}</DashboardCard>
+          </motion.div>
         ))}
       </div>
     </div>
@@ -998,13 +1059,57 @@ function DashboardCard({ id, name, icon:Icon, gradient, children, isExpanded, on
   id:string; name:string; icon:any; gradient:string; children:React.ReactNode
   isExpanded:boolean; onToggle:() => void
 }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const rawRotateX = useMotionValue(0)
+  const rawRotateY = useMotionValue(0)
+  const rotateX = useSpring(rawRotateX, { stiffness: 150, damping: 20 })
+  const rotateY = useSpring(rawRotateY, { stiffness: 150, damping: 20 })
+  const lightX = useMotionValue(50)
+  const lightY = useMotionValue(50)
+
+  // Build the overlay gradient by transforming lightX only, reading lightY imperatively
+  const overlayBg = useTransform(
+    lightX,
+    (x: number) =>
+      `radial-gradient(circle at ${x}% ${lightY.get()}%, rgba(6,182,212,0.08), transparent 60%)`
+  )
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = ref.current?.getBoundingClientRect()
+    if (!rect) return
+    const cx = rect.left + rect.width / 2
+    const cy = rect.top + rect.height / 2
+    const dx = (e.clientX - cx) / (rect.width / 2)
+    const dy = (e.clientY - cy) / (rect.height / 2)
+    rawRotateY.set(dx * 8)
+    rawRotateX.set(-dy * 8)
+    lightX.set(((e.clientX - rect.left) / rect.width) * 100)
+    lightY.set(((e.clientY - rect.top) / rect.height) * 100)
+  }
+
+  const handleMouseLeave = () => {
+    rawRotateX.set(0)
+    rawRotateY.set(0)
+    lightX.set(50)
+    lightY.set(50)
+  }
+
   return (
-    <motion.div layout
-      className={`glass-card rounded-2xl overflow-hidden border border-cyan-500/15 transition-all duration-300 ${isExpanded?'lg:col-span-3':''}`}
-      whileHover={{ boxShadow:'0 0 30px rgba(6,182,212,0.15)' }}
+    <motion.div
+      ref={ref}
+      layout
+      style={{ rotateX, rotateY, transformPerspective: 1000 }}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
+      className={`glass-card-animated glass-card-animated-slow rounded-2xl overflow-hidden transition-all duration-300 ${isExpanded ? 'lg:col-span-3' : ''}`}
     >
+      {/* Light reflection overlay */}
+      <motion.div
+        className="pointer-events-none absolute inset-0 rounded-2xl"
+        style={{ background: overlayBg, zIndex: 3 }}
+      />
       <button onClick={onToggle}
-        className="w-full px-6 py-5 flex items-center justify-between hover:bg-white/5 transition-colors group"
+        className="w-full px-6 py-5 flex items-center justify-between hover:bg-white/5 transition-colors group relative z-10"
       >
         <div className="flex items-center gap-4">
           <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${gradient} flex items-center justify-center shadow-lg`}>
@@ -1024,7 +1129,7 @@ function DashboardCard({ id, name, icon:Icon, gradient, children, isExpanded, on
         {isExpanded && (
           <motion.div
             initial={{ height:0, opacity:0 }} animate={{ height:'auto', opacity:1 }} exit={{ height:0, opacity:0 }}
-            transition={{ duration:0.3, ease:'easeInOut' }} className="overflow-hidden"
+            transition={{ duration:0.3, ease:'easeInOut' }} className="overflow-hidden relative z-10"
           >
             <div className="p-6 pt-0 border-t border-aurora-cyan/10">{children}</div>
           </motion.div>

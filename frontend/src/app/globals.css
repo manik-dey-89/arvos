@@ -513,3 +513,173 @@ html:not(.dark) aside {
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
+
+/* ══════════════════════════════════════════════════════════
+   ANIMATION UPGRADE — added for futuristic UI
+   ══════════════════════════════════════════════════════════ */
+
+/* @property for conic-gradient border animation */
+@property --border-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+/* New keyframes */
+@keyframes border-spin        { to { --border-angle: 360deg; } }
+@keyframes shimmer             { 0%{transform:translateX(-100%)} 100%{transform:translateX(100%)} }
+@keyframes nav-shimmer         { 0%{opacity:0;transform:scaleX(0)} 50%{opacity:1} 100%{opacity:0;transform:scaleX(1)} }
+@keyframes breathing           { 0%,100%{transform:scale(1)} 50%{transform:scale(1.04)} }
+@keyframes scan-sweep          { 0%{transform:translateY(-100%)} 100%{transform:translateY(100vh)} }
+@keyframes orbit               { from{transform:rotate(0deg) translateX(80px)} to{transform:rotate(360deg) translateX(80px)} }
+@keyframes ring-rotate         { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+@keyframes ring-counter-rotate { from{transform:rotate(0deg)} to{transform:rotate(-360deg)} }
+@keyframes neon-flicker        { 0%,100%{opacity:1} 92%{opacity:1} 93%{opacity:0.8} 94%{opacity:1} 96%{opacity:0.9} }
+@keyframes aurora-flow         {
+  0%,100% { transform:translate(0%,0%) rotate(0deg) scale(1); opacity:0.6; }
+  33%      { transform:translate(4%,-5%) rotate(130deg) scale(1.12); opacity:0.8; }
+  66%      { transform:translate(-3%,4%) rotate(260deg) scale(0.88); opacity:0.5; }
+}
+@keyframes energy-drift        {
+  from { transform:translateX(-50%) rotate(-15deg); }
+  to   { transform:translateX(50%) rotate(-15deg); }
+}
+@keyframes aurora-1-anim {
+  0%,100% { transform:translate(0%,0%) scale(1); opacity:0.6; }
+  50%     { transform:translate(3%,-4%) scale(1.08); opacity:0.8; }
+}
+@keyframes aurora-2-anim {
+  0%,100% { transform:translate(0%,0%) scale(1); opacity:0.5; }
+  50%     { transform:translate(-4%,3%) scale(1.06); opacity:0.7; }
+}
+@keyframes aurora-3-anim {
+  0%,100% { transform:translate(0%,0%) scale(1); opacity:0.4; }
+  50%     { transform:translate(2%,-3%) scale(1.1); opacity:0.6; }
+}
+@keyframes chart-draw { from { stroke-dashoffset: 1200; } to { stroke-dashoffset: 0; } }
+
+/* Utility classes */
+.animate-breathing   { animation: breathing 3s ease-in-out infinite; }
+.animate-orbit       { animation: orbit 4s linear infinite; }
+.animate-ring-rotate { animation: ring-rotate 3s linear infinite; }
+.animate-ring-cr     { animation: ring-counter-rotate 4s linear infinite; }
+.animate-neon-flicker{ animation: neon-flicker 4s ease-in-out infinite; }
+
+.animate-shimmer { overflow:hidden; position:relative; }
+.animate-shimmer::after {
+  content:'';
+  position:absolute;
+  inset:0;
+  background:linear-gradient(90deg,transparent,rgba(6,182,212,0.15),transparent);
+  animation:shimmer 2s infinite;
+}
+
+/* Animated conic-gradient spinning border */
+.glass-card-animated {
+  position: relative;
+  border-radius: 1rem;
+  background: rgba(2,8,23,0.6);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+.glass-card-animated::before {
+  content:'';
+  position:absolute;
+  inset:-2px;
+  border-radius:inherit;
+  background: conic-gradient(
+    from var(--border-angle),
+    rgba(6,182,212,0.6),
+    rgba(139,92,246,0.6),
+    rgba(168,85,247,0.4),
+    rgba(6,182,212,0.6)
+  );
+  animation: border-spin 4s linear infinite;
+  z-index:0;
+}
+.glass-card-animated::after {
+  content:'';
+  position:absolute;
+  inset:1px;
+  border-radius:calc(1rem - 1px);
+  background: rgba(2,8,23,0.85);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  z-index:1;
+}
+/* Children must sit above the pseudo-elements */
+.glass-card-animated > * { position:relative; z-index:2; }
+
+/* Slower 8-second variant */
+.glass-card-animated-slow::before { animation-duration: 8s; }
+
+/* Aurora animated background */
+.aurora-animated-bg {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+.aurora-blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  pointer-events: none;
+}
+.aurora-blob-1 {
+  width: 80vw;
+  height: 80vw;
+  background: radial-gradient(ellipse, rgba(6,182,212,0.15) 0%, transparent 70%);
+  top: -20%;
+  left: -15%;
+  animation: aurora-1-anim 25s ease-in-out infinite;
+}
+.aurora-blob-2 {
+  width: 70vw;
+  height: 70vw;
+  background: radial-gradient(ellipse, rgba(139,92,246,0.12) 0%, transparent 70%);
+  bottom: -15%;
+  right: -10%;
+  animation: aurora-2-anim 30s ease-in-out infinite;
+}
+.aurora-blob-3 {
+  width: 55vw;
+  height: 55vw;
+  background: radial-gradient(ellipse, rgba(168,85,247,0.1) 0%, transparent 70%);
+  top: 35%;
+  left: 25%;
+  animation: aurora-3-anim 20s ease-in-out infinite;
+}
+.energy-stream {
+  position: absolute;
+  height: 1px;
+  width: 200%;
+  background: linear-gradient(90deg, transparent, rgba(6,182,212,0.08), transparent);
+  animation: energy-drift 15s linear infinite;
+}
+.energy-stream-1 { top: 30%; transform: rotate(-15deg); animation-delay: 0s; }
+.energy-stream-2 { top: 65%; transform: rotate(-10deg); animation-delay: -7s; }
+.scan-sweep-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(6,182,212,0.12), rgba(139,92,246,0.08), transparent);
+  animation: scan-sweep 8s linear infinite;
+  pointer-events: none;
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .glass-card-animated::before,
+  .aurora-blob,
+  .energy-stream,
+  .scan-sweep-line,
+  .animate-breathing,
+  .animate-orbit,
+  .animate-ring-rotate,
+  .animate-ring-cr,
+  .animate-neon-flicker,
+  .animate-shimmer::after { animation: none !important; }
+}

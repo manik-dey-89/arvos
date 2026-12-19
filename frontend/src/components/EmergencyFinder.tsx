@@ -384,6 +384,13 @@ export function EmergencyFinder({ addNotification }: { addNotification: (msg: st
 
       {/* ── Search bar ─────────────────────────────────────── */}
       <div ref={searchRef} className="glass-morphism p-2.5 rounded-xl flex items-center gap-2 flex-shrink-0 relative z-50">
+        <div className="flex items-center gap-2 mr-1">
+          <motion.div
+            className="w-2 h-2 rounded-full bg-red-500 flex-shrink-0"
+            animate={{ scale:[1, 1.4, 1], opacity:[1, 0.6, 1] }}
+            transition={{ repeat:Infinity, duration:1.2 }}
+          />
+        </div>
         <div className="flex-1 relative">
           <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 pointer-events-none" />
           <input

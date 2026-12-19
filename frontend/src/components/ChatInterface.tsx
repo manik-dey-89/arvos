@@ -390,6 +390,11 @@ export function ChatInterface({ addNotification }: ChatInterfaceProps) {
       <div className="flex-1 flex flex-col min-w-0">
 
         {/* Header */}
+        <motion.div
+          initial={{ opacity:0, y:-12 }}
+          animate={{ opacity:1, y:0 }}
+          transition={{ duration:0.3 }}
+        >
         <div className="glass-card px-4 py-3 rounded-t-none border-b border-cyan-500/15 flex items-center justify-between flex-shrink-0">
           <div className="flex items-center gap-3">
             <button onClick={() => setHistoryOpen(v => !v)}
@@ -436,6 +441,7 @@ export function ChatInterface({ addNotification }: ChatInterfaceProps) {
             </button>
           </div>
         </div>
+        </motion.div>
 
         {/* Content area */}
         {mode === 'astrology' ? (
@@ -540,14 +546,21 @@ export function ChatInterface({ addNotification }: ChatInterfaceProps) {
               <AnimatePresence initial={false}>
                 {messages.map(msg => (
                   <motion.div key={msg.id}
-                    initial={{ opacity:0, y:12 }} animate={{ opacity:1, y:0 }}
+                    initial={{ opacity:0, y:20, scale:0.95 }}
+                    animate={{ opacity:1, y:0, scale:1 }}
+                    transition={{ duration:0.25, ease:'easeOut' }}
                     className={`flex ${msg.role==='user'?'justify-end':'justify-start'}`}
                   >
-                    <div className={`max-w-2xl ${
+                    <motion.div className={`max-w-2xl ${
                       msg.role==='user'
                         ? 'bg-gradient-to-r from-cyan-500/20 to-cyan-600/10 border border-cyan-500/20'
                         : 'bg-gradient-to-r from-violet-600/15 to-purple-500/10 border border-violet-500/20'
-                    } rounded-2xl p-4`}>
+                    } rounded-2xl p-4`}
+                      whileHover={{ boxShadow: msg.role === 'user'
+                        ? '0 0 20px rgba(6,182,212,0.15)'
+                        : '0 0 20px rgba(139,92,246,0.15)' }}
+                      transition={{ duration:0.2 }}
+                    >
                       <div className="flex items-start gap-3">
                         <div className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 text-sm font-bold ${
                           msg.role==='user' ? 'bg-white/20' : 'bg-gradient-to-r from-purple-500 to-pink-500'
@@ -567,10 +580,19 @@ export function ChatInterface({ addNotification }: ChatInterfaceProps) {
                               msg.role==='user' ? 'text-white' : 'text-slate-200'
                             }`}>{msg.content}</p>
                           ) : (
-                            <div className="flex gap-1 items-center h-5">
+                            <div className="flex gap-1.5 items-center h-5">
                               {[0,1,2].map(i => (
-                                <span key={i} className="w-2 h-2 rounded-full bg-purple-400 animate-bounce"
-                                  style={{ animationDelay:`${i*150}ms` }} />
+                                <motion.span
+                                  key={i}
+                                  className="w-2 h-2 rounded-full bg-violet-400 inline-block"
+                                  animate={{ y: [0, -8, 0] }}
+                                  transition={{
+                                    repeat: Infinity,
+                                    duration: 0.9,
+                                    delay: i * 0.18,
+                                    ease: [0.45, 0, 0.55, 1],
+                                  }}
+                                />
                               ))}
                             </div>
                           )}
@@ -582,7 +604,7 @@ export function ChatInterface({ addNotification }: ChatInterfaceProps) {
                           </div>
                         </div>
                       </div>
-                    </div>
+                    </motion.div>
                   </motion.div>
                 ))}
               </AnimatePresence>
@@ -618,7 +640,7 @@ export function ChatInterface({ addNotification }: ChatInterfaceProps) {
                     placeholder={pendingImage ? "Ask about this image… (or just send to auto-analyse)" : "Type your message…"}
                     rows={1}
                     disabled={sending}
-                    className="w-full px-4 py-3 glass-input rounded-xl resize-none focus:outline-none text-white placeholder-slate-400 text-sm"
+                    className="w-full px-4 py-3 glass-input rounded-xl resize-none focus:outline-none text-white placeholder-slate-400 text-sm focus:shadow-[0_0_20px_rgba(6,182,212,0.25),0_0_40px_rgba(6,182,212,0.1)] transition-shadow duration-300"
                     style={{ minHeight:48, maxHeight:120 }}
                     onInput={e => {
                       const t = e.currentTarget
@@ -644,7 +666,7 @@ export function ChatInterface({ addNotification }: ChatInterfaceProps) {
                     disabled={(!input.trim() && !pendingImage) || sending}
                     className={`p-3 rounded-xl transition-all ${
                       (input.trim() || pendingImage) && !sending
-                        ? 'btn-primary-aurora bg-gradient-to-r from-cyan-500 to-violet-600'
+                        ? 'btn-primary-aurora bg-gradient-to-r from-cyan-500 to-violet-600 animate-shimmer'
                         : 'bg-slate-700/50 opacity-50 cursor-not-allowed'
                     }`}
                   >

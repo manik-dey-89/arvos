@@ -3,6 +3,7 @@ import { Inter, Sora } from 'next/font/google'
 import { Toaster } from 'react-hot-toast'
 import { AuthProvider } from '@/contexts/AuthContext'
 import { SettingsProvider } from '@/contexts/SettingsContext'
+import { AnimatedBackground } from '@/components/AnimatedBackground'
 
 const inter = Inter({ subsets: ['latin', 'latin-ext', 'cyrillic', 'cyrillic-ext', 'greek', 'greek-ext', 'vietnamese'] })
 const sora = Sora({ subsets: ['latin'], weight: ['400', '600'], variable: '--font-sora' })
@@ -39,9 +40,7 @@ export default function RootLayout({
           <SettingsProvider>
             <div className="app-shell-bg min-h-screen">
               {/* Aurora background layers */}
-              <div className="aurora-bg" aria-hidden="true">
-                <div className="aurora-layer-3" />
-              </div>
+              <AnimatedBackground />
               {children}
             </div>
           </SettingsProvider>

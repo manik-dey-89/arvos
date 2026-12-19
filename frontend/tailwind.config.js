@@ -78,6 +78,18 @@ module.exports = {
         'fade-in-up': 'fadeInUp 0.4s ease both',
         'neon-pulse': 'neon-pulse 2s ease-in-out infinite',
         'cyan-dot': 'cyan-pulse-dot 2s ease-in-out infinite',
+        'border-spin': 'border-spin 4s linear infinite',
+        'border-spin-slow': 'border-spin 8s linear infinite',
+        'breathing': 'breathing 3s ease-in-out infinite',
+        'scan-sweep': 'scan-sweep 8s linear infinite',
+        'orbit': 'orbit 4s linear infinite',
+        'ring-rotate': 'ring-rotate 3s linear infinite',
+        'ring-counter-rotate': 'ring-counter-rotate 4s linear infinite',
+        'shimmer': 'shimmer 2s infinite',
+        'nav-shimmer': 'nav-shimmer 0.5s ease both',
+        'neon-flicker': 'neon-flicker 4s ease-in-out infinite',
+        'aurora-flow': 'aurora-flow 25s ease-in-out infinite',
+        'chart-draw': 'chart-draw 1.5s ease forwards',
       },
       keyframes: {
         fadeIn: {
@@ -119,6 +131,54 @@ module.exports = {
         'cyan-pulse-dot': {
           '0%, 100%': { boxShadow: '0 0 0 0 rgba(6,182,212,0.7)' },
           '50%': { boxShadow: '0 0 0 6px rgba(6,182,212,0)' },
+        },
+        'border-spin': {
+          'to': { '--border-angle': '360deg' },
+        },
+        'breathing': {
+          '0%, 100%': { transform: 'scale(1)' },
+          '50%': { transform: 'scale(1.04)' },
+        },
+        'scan-sweep': {
+          '0%': { transform: 'translateY(-100%)' },
+          '100%': { transform: 'translateY(100vh)' },
+        },
+        'orbit': {
+          'from': { transform: 'rotate(0deg) translateX(80px)' },
+          'to': { transform: 'rotate(360deg) translateX(80px)' },
+        },
+        'ring-rotate': {
+          'from': { transform: 'rotate(0deg)' },
+          'to': { transform: 'rotate(360deg)' },
+        },
+        'ring-counter-rotate': {
+          'from': { transform: 'rotate(0deg)' },
+          'to': { transform: 'rotate(-360deg)' },
+        },
+        'shimmer': {
+          '0%': { transform: 'translateX(-100%)' },
+          '100%': { transform: 'translateX(100%)' },
+        },
+        'nav-shimmer': {
+          '0%': { opacity: '0', transform: 'scaleX(0)' },
+          '50%': { opacity: '1' },
+          '100%': { opacity: '0', transform: 'scaleX(1)' },
+        },
+        'neon-flicker': {
+          '0%, 100%': { opacity: '1' },
+          '92%': { opacity: '1' },
+          '93%': { opacity: '0.8' },
+          '94%': { opacity: '1' },
+          '96%': { opacity: '0.9' },
+        },
+        'aurora-flow': {
+          '0%, 100%': { transform: 'translate(0%, 0%) rotate(0deg) scale(1)', opacity: '0.6' },
+          '33%': { transform: 'translate(4%, -5%) rotate(130deg) scale(1.12)', opacity: '0.8' },
+          '66%': { transform: 'translate(-3%, 4%) rotate(260deg) scale(0.88)', opacity: '0.5' },
+        },
+        'chart-draw': {
+          'from': { strokeDashoffset: '1200' },
+          'to': { strokeDashoffset: '0' },
         },
       },
       boxShadow: {
