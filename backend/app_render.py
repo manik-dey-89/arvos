@@ -210,53 +210,70 @@ def weather():
     name = (request.args.get("name") or "").strip()
     try:
         if not name:
-            gr = requests.get(
-                f"https://nominatim.openstreetmap.org/reverse?format=json&lat={lat}&lon={lon}&zoom=10",
-                timeout=10, headers={"User-Agent":"ARVOS/1.0"})
-            if gr.ok:
-                a = gr.json().get("address",{})
-                city = a.get("city") or a.get("town") or a.get("village") or a.get("county","")
-                name = f"{city}, {a.get('country','')}".strip(", ") or "Unknown"
+            try:
+                gr = requests.get(
+                    f"https://nominatim.openstreetmap.org/reverse?format=json&lat={lat}&lon={lon}&zoom=10",
+                    timeout=8, headers={"User-Agent":"ARVOS/1.0"})
+                if gr.ok:
+                    a = gr.json().get("address",{})
+                    city = a.get("city") or a.get("town") or a.get("village") or a.get("county","")
+                    name = f"{city}, {a.get('country','')}".strip(", ") or "Unknown"
+            except Exception:
+                name = f"Location ({lat:.2f}, {lon:.2f})"
+
         wr = requests.get(
-            f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}"
+            "https://api.open-meteo.com/v1/forecast"
+            f"?latitude={lat}&longitude={lon}"
             "&current=temperature_2m,relative_humidity_2m,apparent_temperature,"
             "weather_code,wind_speed_10m,surface_pressure,visibility"
             "&daily=weather_code,temperature_2m_max,temperature_2m_min,"
-            "precipitation_probability_max,uv_index_max&forecast_days=6&timezone=auto",
-            timeout=10)
+            "precipitation_probability_max,uv_index_max"
+            "&forecast_days=6&timezone=auto",
+            timeout=15)
+
         if not wr.ok:
-            return jsonify({"error":"Weather service unavailable"}), 500
-        wd = wr.json()
-        cur = wd.get("current",{})
-        daily = wd.get("daily",{})
-        wc_map = {0:"Clear sky",1:"Mainly clear",2:"Partly cloudy",3:"Overcast",
-                  45:"Foggy",51:"Light drizzle",61:"Slight rain",63:"Moderate rain",
-                  65:"Heavy rain",71:"Slight snow",80:"Rain showers",95:"Thunderstorm"}
-        wc = cur.get("weather_code",0)
+            return jsonify({"error": f"Open-Meteo error {wr.status_code}"}), 500
+
+        wd  = wr.json()
+        cur = wd.get("current", {})
+        daily = wd.get("daily", {})
+
+        wc_map = {
+            0:"Clear sky", 1:"Mainly clear", 2:"Partly cloudy", 3:"Overcast",
+            45:"Foggy", 48:"Rime fog", 51:"Light drizzle", 53:"Moderate drizzle",
+            55:"Dense drizzle", 61:"Slight rain", 63:"Moderate rain", 65:"Heavy rain",
+            71:"Slight snow", 73:"Moderate snow", 75:"Heavy snow",
+            80:"Rain showers", 81:"Moderate showers", 82:"Violent showers",
+            95:"Thunderstorm", 96:"Thunderstorm with hail"
+        }
+        wc = cur.get("weather_code", 0)
+
         forecast = []
-        for i in range(1, min(6, len(daily.get("time",[])))):
+        times = daily.get("time", [])
+        for i in range(1, min(6, len(times))):
             forecast.append({
-                "date": daily["time"][i],
-                "high": daily.get("temperature_2m_max",[None]*10)[i],
-                "low":  daily.get("temperature_2m_min",[None]*10)[i],
-                "weather": wc_map.get(daily.get("weather_code",[0]*10)[i],""),
-                "precipitation": daily.get("precipitation_probability_max",[0]*10)[i],
+                "date": times[i],
+                "high": daily.get("temperature_2m_max", [None]*10)[i],
+                "low":  daily.get("temperature_2m_min", [None]*10)[i],
+                "weather": wc_map.get(daily.get("weather_code", [0]*10)[i], ""),
+                "precipitation": daily.get("precipitation_probability_max", [0]*10)[i],
             })
+
         return jsonify({
-            "location": name or "Unknown",
+            "location":    name or "Unknown",
             "temperature": cur.get("temperature_2m"),
-            "feelsLike": cur.get("apparent_temperature"),
-            "humidity": cur.get("relative_humidity_2m"),
-            "windSpeed": cur.get("wind_speed_10m"),
-            "visibility": round((cur.get("visibility",0) or 0)/1000, 1),
-            "pressure": cur.get("surface_pressure"),
-            "weather": wc_map.get(wc, f"Code {wc}"),
-            "uvIndex": daily.get("uv_index_max",[0])[0],
-            "forecast": forecast,
-            "reportedAt": cur.get("time",""),
+            "feelsLike":   cur.get("apparent_temperature"),
+            "humidity":    cur.get("relative_humidity_2m"),
+            "windSpeed":   cur.get("wind_speed_10m"),
+            "visibility":  round((cur.get("visibility", 0) or 0) / 1000, 1),
+            "pressure":    cur.get("surface_pressure"),
+            "weather":     wc_map.get(wc, f"Code {wc}"),
+            "uvIndex":     daily.get("uv_index_max", [0])[0],
+            "forecast":    forecast,
+            "reportedAt":  cur.get("time", ""),
         })
     except Exception as e:
-        logger.error(f"Weather: {e}")
+        logger.error(f"Weather error: {e}", exc_info=True)
         return jsonify({"error": str(e)}), 500
 
 @app.route("/api/weather/search")
