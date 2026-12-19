@@ -1,6 +1,6 @@
 Flask==2.3.3
 Flask-CORS==4.0.0
-requests==2.31.0
+requests==2.32.3
 python-dotenv==1.0.0
 google-api-python-client==2.108.0
 google-auth==2.35.0
@@ -10,3 +10,8 @@ pytz==2024.2
 kerykeion==4.26.3
 Pillow==10.0.1
 gunicorn==21.2.0
+pydantic==2.5.0
+pyswisseph==2.10.3.1
+scour==0.38.2
+requests-cache==1.2.1
+typing-extensions==4.12.2
