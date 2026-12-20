@@ -730,40 +730,62 @@ interface AgentConnectionPanelProps {
 
 export function AgentConnectionPanel({ pairingToken, loadingToken, onCheckConnection, checking }: AgentConnectionPanelProps) {
   return (
-    <div className="glass-morphism p-5 rounded-xl border border-blue-500/30">
-      <h4 className="text-base font-semibold text-blue-300 mb-3">?? Connect Your Device</h4>
-      <p className="text-sm text-slate-400 mb-4">
-        To launch apps from this website, run the ARVOS Companion Agent on your Windows PC.
+    <div className="glass-morphism p-5 rounded-xl border border-cyan-500/30">
+      <h4 className="text-base font-semibold text-cyan-300 mb-1">
+        Connect Your Device
+      </h4>
+      <p className="text-xs text-slate-400 mb-4">
+        Run the ARVOS Companion Agent on your Windows PC to launch apps from this website.
       </p>
-      <ol className="space-y-2 text-sm text-slate-300 mb-4 list-decimal list-inside">
-        <li>Install Python 3.9+ on your Windows PC</li>
-        <li>Download <code className="text-blue-300">companion/agent.py</code> from the project repository</li>
-        <li>Run: <code className="text-blue-300">pip install websockets</code></li>
-        <li>
-          Run the agent with your pairing token:
+
+      {!pairingToken && !loadingToken && (
+        <div className="mb-4 p-3 bg-amber-500/10 border border-amber-500/30 rounded-lg text-sm text-amber-300">
+          <strong>Step 0:</strong> Click <strong>Sign In</strong> (top right) to get your personal pairing token.
+        </div>
+      )}
+
+      <ol className="space-y-3 text-sm text-slate-300 mb-4">
+        <li className="flex gap-2">
+          <span className="text-cyan-400 font-bold flex-shrink-0">1.</span>
+          <span>Install <strong>Python 3.9+</strong> from <a href="https://python.org" target="_blank" rel="noreferrer" className="text-cyan-400 underline">python.org</a></span>
+        </li>
+        <li className="flex gap-2">
+          <span className="text-cyan-400 font-bold flex-shrink-0">2.</span>
+          <span>Download <code className="text-cyan-300 bg-slate-800 px-1 rounded">companion/agent.py</code> from the <a href="https://github.com/manik-dey-89/arvos" target="_blank" rel="noreferrer" className="text-cyan-400 underline">GitHub repo</a></span>
+        </li>
+        <li className="flex gap-2">
+          <span className="text-cyan-400 font-bold flex-shrink-0">3.</span>
+          <span>Run: <code className="text-cyan-300 bg-slate-800 px-1 rounded">pip install websockets</code></span>
+        </li>
+        <li className="flex gap-2 flex-col">
+          <div className="flex gap-2">
+            <span className="text-cyan-400 font-bold flex-shrink-0">4.</span>
+            <span>Run the agent with your token:</span>
+          </div>
           {loadingToken ? (
-            <span className="ml-2 text-slate-500">Loading token�</span>
+            <div className="ml-4 text-slate-400 text-xs animate-pulse">Loading your token...</div>
           ) : pairingToken ? (
-            <div className="mt-2 p-2 bg-slate-800/60 rounded-lg font-mono text-xs text-green-300 break-all">
+            <div className="ml-4 p-3 bg-slate-900/80 border border-cyan-500/20 rounded-lg font-mono text-xs text-green-300 break-all select-all">
               python agent.py --token {pairingToken} --server wss://arvos-backend.onrender.com
             </div>
           ) : (
-            <span className="ml-2 text-red-400">Log in to get your token</span>
+            <div className="ml-4 text-xs text-amber-400">Sign in first to see your command</div>
           )}
         </li>
       </ol>
+
       <button
         onClick={onCheckConnection}
         disabled={checking}
-        className="flex items-center gap-2 px-4 py-2 bg-blue-600/20 hover:bg-blue-600/40 border border-blue-500/30 rounded-lg text-blue-300 text-sm transition-all disabled:opacity-50"
+        className="flex items-center gap-2 px-4 py-2 btn-glass rounded-lg text-cyan-300 text-sm transition-all disabled:opacity-50"
       >
         {checking ? (
           <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
           </svg>
-        ) : '??'}
-        Check Connection
+        ) : null}
+        {checking ? 'Checking...' : 'Check Connection'}
       </button>
     </div>
   )
