@@ -7,8 +7,40 @@ from flask_cors import CORS
 from flask_sock import Sock
 from dotenv import load_dotenv
 
-# Suppress SSL warnings (safe on Render's internal network)
+# ── SSL recursion fix ─────────────────────────────────────────────────────────
+# Python 3.10.x on certain OpenSSL builds has a bug where ssl.SSLContext
+# property setters call themselves infinitely. Patch it at startup.
+import ssl as _ssl
 import urllib3
+
+try:
+    # Patch SSLContext to avoid the minimum_version recursion
+    _orig_min = _ssl.SSLContext.minimum_version.fset
+    _orig_max = _ssl.SSLContext.maximum_version.fset
+
+    def _safe_min(self, val):
+        try:
+            type(self).__dict__['minimum_version'].__set__(self, val)
+        except RecursionError:
+            pass
+
+    def _safe_max(self, val):
+        try:
+            type(self).__dict__['maximum_version'].__set__(self, val)
+        except RecursionError:
+            pass
+
+    _ssl.SSLContext.minimum_version = property(
+        _ssl.SSLContext.minimum_version.fget,
+        _safe_min
+    )
+    _ssl.SSLContext.maximum_version = property(
+        _ssl.SSLContext.maximum_version.fget,
+        _safe_max
+    )
+except Exception:
+    pass
+
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 _DIR = os.path.dirname(os.path.abspath(__file__))
