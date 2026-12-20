@@ -85,6 +85,13 @@ CORS(app, origins="*", supports_credentials=False,
      allow_headers=["Content-Type","Authorization"],
      methods=["GET","POST","PUT","DELETE","OPTIONS","PATCH"])
 
+@app.after_request
+def add_cors_headers(resp):
+    resp.headers["Access-Control-Allow-Origin"] = "*"
+    resp.headers["Access-Control-Allow-Headers"] = "Content-Type,Authorization"
+    resp.headers["Access-Control-Allow-Methods"] = "GET,POST,PUT,DELETE,OPTIONS,PATCH"
+    return resp
+
 @app.before_request
 def handle_options():
     if request.method == "OPTIONS":
@@ -594,7 +601,9 @@ def get_conv(cid):
     with _db() as con:
         msgs = con.execute(
             "SELECT * FROM messages WHERE conversation_id=? ORDER BY created_at",(cid,)).fetchall()
-    return jsonify({"messages":[dict(m) for m in msgs]})
+    # Filter out any rows missing required fields to prevent frontend TypeError
+    valid = [dict(m) for m in msgs if m and m["role"] and m["content"] is not None]
+    return jsonify({"messages": valid})
 
 @app.route("/api/conversations/<cid>/messages", methods=["POST"])
 def add_conv_message(cid):
