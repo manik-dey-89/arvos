@@ -552,7 +552,8 @@ def scan():
         mime = ""
 
         if ext in ("txt", "csv", "md", "py", "js", "ts", "json", "xml", "html", "css"):
-            content = f.read().decode("utf-8", errors="ignore")
+            raw_bytes = f.read()
+            content = raw_bytes.decode("utf-8", errors="ignore")
             mime = "text/plain"
 
         elif ext == "pdf":
@@ -560,27 +561,26 @@ def scan():
                 import io
                 raw = f.read()
                 try:
-                    import pdfplumber
-                    with pdfplumber.open(io.BytesIO(raw)) as pdf:
-                        content = "\n".join(p.extract_text() or "" for p in pdf.pages)
+                    import PyPDF2
+                    reader = PyPDF2.PdfReader(io.BytesIO(raw))
+                    content = "\n".join(
+                        page.extract_text() or "" for page in reader.pages
+                    )
                 except ImportError:
-                    try:
-                        import PyPDF2
-                        reader = PyPDF2.PdfReader(io.BytesIO(raw))
-                        content = "\n".join(p.extract_text() or "" for p in reader.pages)
-                    except ImportError:
-                        content = raw.decode("utf-8", errors="ignore")[:5000]
+                    content = raw.decode("utf-8", errors="ignore")[:5000]
             except Exception as e:
                 content = f"Could not extract PDF text: {e}"
+            mime = "application/pdf"
 
         elif ext in ("docx",):
             try:
                 import io
                 from docx import Document
                 doc = Document(io.BytesIO(f.read()))
-                content = "\n".join(p.text for p in doc.paragraphs)
+                content = "\n".join(p.text for p in doc.paragraphs if p.text.strip())
+                mime = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
             except ImportError:
-                content = "DOCX parsing requires python-docx (not installed on cloud)"
+                content = "DOCX parsing requires python-docx"
             except Exception as e:
                 content = f"Could not extract DOCX: {e}"
 
@@ -591,47 +591,66 @@ def scan():
             prompt = question or "Describe this image in detail."
             summary = _groq_sync([
                 {"role": "system", "content": "You are an image analysis assistant."},
-                {"role": "user", "content": f"[Image uploaded: {filename}]\n{prompt}\n(Note: Describe based on filename and context as direct vision is limited.)"}
+                {"role": "user", "content": f"An image file named '{filename}' was uploaded. {prompt} Provide a helpful description based on the filename and any context clues."}
             ])
+            words = summary.split()
             return jsonify({
-                "filename": filename,
-                "content": f"Image file: {filename}",
-                "summary": summary,
-                "type": "image",
-                "size": len(img_b64),
-                "success": True,
+                "filename":       filename,
+                "extracted_text": f"[Image file: {filename}]",
+                "content":        f"[Image file: {filename}]",
+                "summary":        summary,
+                "mime_type":      mime,
+                "type":           ext,
+                "char_count":     len(summary),
+                "word_count":     len(words),
+                "size":           len(img_b64),
+                "metadata":       {"type": "image", "format": ext},
+                "success":        True,
             })
         else:
+            # Try to read as text anyway
             try:
                 content = f.read().decode("utf-8", errors="ignore")
+                mime = "text/plain"
             except Exception:
-                return jsonify({"error": f"Unsupported file type: {ext}"}), 400
+                return jsonify({"error": f"Unsupported file type: .{ext}"}), 400
 
         if not content.strip():
-            return jsonify({"error": "Could not extract text from file"}), 400
+            return jsonify({"error": "Could not extract text from file — file may be empty or encrypted"}), 400
 
-        # Truncate for Groq
+        # Truncate for Groq context limit
         truncated = content[:6000] if len(content) > 6000 else content
 
-        prompt = question if question else (
-            f"Summarize the following content from '{filename}'.\n"
-            f"Provide: 1) Brief overview (2-3 sentences). "
-            f"2) Key points (max 5 bullets). "
-            f"3) Any important data or findings.\n\nContent:\n{truncated}"
-        )
+        # Build prompt
+        if question:
+            prompt_text = f"File: {filename}\n\nContent:\n{truncated}\n\nQuestion: {question}"
+        else:
+            prompt_text = (
+                f"Analyze this document from '{filename}'.\n"
+                f"Provide:\n1) Brief overview (2-3 sentences)\n"
+                f"2) Key points (max 5 bullets)\n"
+                f"3) Any important data or findings\n\n"
+                f"Content:\n{truncated}"
+            )
 
         summary = _groq_sync([
             {"role": "system", "content": "You are a document analysis assistant. Be concise and accurate."},
-            {"role": "user", "content": prompt if question else f"Analyze this document:\n\n{truncated}"}
+            {"role": "user",   "content": prompt_text}
         ])
 
+        words = truncated.split()
         return jsonify({
-            "filename": filename,
-            "content": truncated,
-            "summary": summary or "Could not generate summary.",
-            "type": ext,
-            "size": len(content),
-            "success": True,
+            "filename":       filename,
+            "extracted_text": truncated,
+            "content":        truncated,
+            "summary":        summary or "Could not generate summary.",
+            "mime_type":      mime,
+            "type":           ext,
+            "char_count":     len(truncated),
+            "word_count":     len(words),
+            "size":           len(content),
+            "metadata":       {"extension": ext, "total_chars": len(content)},
+            "success":        True,
         })
 
     except Exception as e:
