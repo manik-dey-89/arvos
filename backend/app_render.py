@@ -479,12 +479,63 @@ def settings():
 
 @app.route("/api/generate-image", methods=["POST"])
 def gen_image():
+    import urllib.parse, base64, io
     d = request.get_json(force=True) or {}
-    p = d.get("prompt","")
-    if not p: return jsonify({"error":"prompt required"}), 400
-    import urllib.parse
-    url = f"https://image.pollinations.ai/prompt/{urllib.parse.quote(p)}?width=512&height=512&nologo=true"
-    return jsonify({"images":[{"url":url,"prompt":p}]})
+    prompt        = d.get("prompt","").strip()
+    style_suffix  = d.get("style_suffix","")
+    negative      = d.get("negative_prompt","")
+    width         = d.get("width", 512)
+    height        = d.get("height", 512)
+    num_images    = min(int(d.get("num_images", 1)), 4)
+
+    if not prompt:
+        return jsonify({"error":"prompt required"}), 400
+
+    # Build full prompt with style
+    full_prompt = f"{prompt} {style_suffix}".strip()
+    if negative:
+        full_prompt += f" --no {negative}"
+
+    images = []
+    errors = []
+
+    for i in range(num_images):
+        try:
+            seed = 42 + i * 100
+            url = (f"https://image.pollinations.ai/prompt/{urllib.parse.quote(full_prompt)}"
+                   f"?width={width}&height={height}&nologo=true&seed={seed}&enhance=true")
+
+            # Download the image and return as base64 so chat can display it
+            img_resp = requests.get(url, timeout=30)
+            if img_resp.ok and img_resp.headers.get("content-type","").startswith("image"):
+                b64 = base64.b64encode(img_resp.content).decode()
+                mime = img_resp.headers.get("content-type","image/jpeg").split(";")[0]
+                data_url = f"data:{mime};base64,{b64}"
+                images.append({
+                    "url":    url,
+                    "b64":    data_url,
+                    "prompt": full_prompt,
+                    "width":  width,
+                    "height": height,
+                })
+            else:
+                # Fallback: return URL only (image will be blank in chat but visible in panel)
+                images.append({
+                    "url":    url,
+                    "b64":    url,
+                    "prompt": full_prompt,
+                    "width":  width,
+                    "height": height,
+                })
+        except Exception as e:
+            errors.append(str(e))
+            logger.error(f"Image gen error: {e}")
+
+    return jsonify({
+        "images":          images,
+        "enhanced_prompt": full_prompt,
+        "errors":          errors,
+    })
 
 @app.route("/api/astrology", methods=["POST"])
 def astro():
