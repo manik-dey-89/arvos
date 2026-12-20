@@ -24,7 +24,7 @@ CORS(app, origins="*", supports_credentials=False,
      methods=["GET","POST","PUT","DELETE","OPTIONS","PATCH"])
 
 GROQ_URL   = "https://api.groq.com/openai/v1/chat/completions"
-GROQ_MODEL = "llama-3.1-8b-instant"
+GROQ_MODEL = "qwen/qwen3.8-27b"
 GROQ_KEY   = os.getenv("GROQ_API_KEY","")
 JWT_SECRET = os.getenv("JWT_SECRET","secret")
 NEWS_KEY   = os.getenv("NEWS_API_KEY","")
