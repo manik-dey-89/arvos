@@ -86,9 +86,11 @@ export default function Home() {
   useEffect(() => {
     let retryCount = 0
     const checkBackend = async () => {
+      // Use longer timeout on first check — Render free tier takes up to 50s to wake
+      const timeout = retryCount === 0 ? 60000 : 8000
       try {
         const controller = new AbortController()
-        const tid = setTimeout(() => controller.abort(), 5000)
+        const tid = setTimeout(() => controller.abort(), timeout)
         const r = await fetch(`${API_URL}/api/ping`, { signal: controller.signal })
         clearTimeout(tid)
         if (r.ok) {
@@ -101,7 +103,7 @@ export default function Home() {
       }
       try {
         const controller2 = new AbortController()
-        const tid2 = setTimeout(() => controller2.abort(), 5000)
+        const tid2 = setTimeout(() => controller2.abort(), timeout)
         const r2 = await fetch(`${API_URL}/api/health`, { signal: controller2.signal })
         clearTimeout(tid2)
         if (r2.ok) { setBackendStatus('connected'); retryCount = 0; return }
@@ -109,7 +111,8 @@ export default function Home() {
         // both probes failed
       }
       retryCount++
-      setBackendStatus(retryCount >= 2 ? 'disconnected' : 'connecting')
+      // Only show disconnected after 3 consecutive failures (not just 2)
+      setBackendStatus(retryCount >= 3 ? 'disconnected' : 'connecting')
     }
     checkBackend()
     const id = setInterval(checkBackend, 30000)
