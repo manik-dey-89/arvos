@@ -1,82 +1,67 @@
 import os, sys, json, logging, datetime, requests, sqlite3, uuid, traceback
-import threading, hmac, hashlib, time
+import threading, hmac, hashlib, time, subprocess
 import bcrypt
 import jwt as pyjwt
 from flask import Flask, request, jsonify, Response
 from flask_cors import CORS
 from flask_sock import Sock
 from dotenv import load_dotenv
-import urllib3
-urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
-
-# ── HTTP client that bypasses broken Render SSL ───────────────────────────────
-# Render's OpenSSL build has a broken ssl.SSLContext where property setters
-# (verify_mode, minimum_version) trigger infinite recursion.
-# Solution: use a raw urllib3 PoolManager with ssl_context=None and
-# cert_reqs='CERT_NONE' so SSLContext property setters are never called.
-import ssl as _ssl_mod
-
-def _make_http_client():
-    """Create an HTTP client that works despite Render's broken SSL."""
-    try:
-        # Try to create a minimal SSL context that avoids broken setters
-        ctx = _ssl_mod.SSLContext.__new__(_ssl_mod.SSLContext)
-        # Use urllib3 with this context directly
-        return urllib3.PoolManager(
-            cert_reqs="CERT_NONE",
-            assert_hostname=False,
-            num_pools=10,
-            maxsize=10,
-        )
-    except Exception:
-        return urllib3.PoolManager(num_pools=10, maxsize=10)
-
-_pool = _make_http_client()
 
 def _get(url, params=None, headers=None, timeout=15):
-    """HTTP GET that bypasses Python ssl module."""
+    """HTTP GET using curl subprocess — bypasses Python ssl entirely."""
     if params:
         from urllib.parse import urlencode
         url = url + ("&" if "?" in url else "?") + urlencode(params)
-    h = {"User-Agent": "ARVOS/1.0"}
+    cmd = ["curl", "-s", "-k", "--max-time", str(timeout), url]
     if headers:
-        h.update(headers)
+        for k, v in headers.items():
+            cmd += ["-H", f"{k}: {v}"]
     try:
-        resp = _pool.request("GET", url, headers=h, timeout=timeout)
-        return _Resp(resp)
+        result = subprocess.run(cmd, capture_output=True, timeout=timeout+5)
+        return _CurlResp(result.stdout)
     except Exception as e:
-        raise Exception(f"HTTP GET failed: {e}")
+        raise Exception(f"curl GET failed: {e}")
 
 def _post(url, json_data=None, data=None, headers=None, timeout=15):
-    """HTTP POST that bypasses Python ssl module."""
-    h = {"User-Agent": "ARVOS/1.0"}
-    if headers:
-        h.update(headers)
+    """HTTP POST using curl subprocess — bypasses Python ssl entirely."""
+    cmd = ["curl", "-s", "-k", "--max-time", str(timeout), "-X", "POST", url]
     if json_data is not None:
-        h["Content-Type"] = "application/json"
-        body = json.dumps(json_data).encode()
-        resp = _pool.request("POST", url, body=body, headers=h, timeout=timeout)
+        cmd += ["-H", "Content-Type: application/json",
+                "-d", json.dumps(json_data)]
     elif data is not None:
         from urllib.parse import urlencode
-        h["Content-Type"] = "application/x-www-form-urlencoded"
-        body = urlencode(data).encode() if isinstance(data, dict) else str(data).encode()
-        resp = _pool.request("POST", url, body=body, headers=h, timeout=timeout)
-    else:
-        resp = _pool.request("POST", url, headers=h, timeout=timeout)
-    return _Resp(resp)
+        body = urlencode(data) if isinstance(data, dict) else str(data)
+        cmd += ["-H", "Content-Type: application/x-www-form-urlencoded",
+                "-d", body]
+    if headers:
+        for k, v in headers.items():
+            cmd += ["-H", f"{k}: {v}"]
+    try:
+        result = subprocess.run(cmd, capture_output=True, timeout=timeout+5)
+        return _CurlResp(result.stdout)
+    except Exception as e:
+        raise Exception(f"curl POST failed: {e}")
 
-class _Resp:
-    """Wrapper to make urllib3 response look like requests response."""
-    def __init__(self, r):
-        self._r = r
-        self.status_code = r.status
-        self.is_success = 200 <= r.status < 300
-        self.ok = self.is_success
-        self.content = r.data
-        self.text = r.data.decode("utf-8", errors="replace")
-        self.headers = dict(r.headers)
+class _CurlResp:
+    """Minimal response wrapper for curl output."""
+    def __init__(self, body_bytes):
+        self.content = body_bytes
+        self.text = body_bytes.decode("utf-8", errors="replace") if body_bytes else ""
+        try:
+            self._json = json.loads(self.text)
+            self.status_code = 200
+            self.is_success = True
+            self.ok = True
+        except Exception:
+            self._json = None
+            self.status_code = 500
+            self.is_success = False
+            self.ok = False
+        self.headers = {}
     def json(self):
-        return json.loads(self.text)
+        if self._json is not None:
+            return self._json
+        raise ValueError(f"Not JSON: {self.text[:200]}")
     def iter_lines(self):
         for line in self.text.splitlines():
             if line.strip():
