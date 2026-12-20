@@ -587,7 +587,9 @@ def convs():
         rows = con.execute(
             "SELECT id,title,created_at,updated_at FROM conversations WHERE user_id=? ORDER BY updated_at DESC LIMIT 50",
             (uid,)).fetchall()
-    return jsonify({"conversations":[dict(r) for r in rows]})
+    # Filter out any rows with null id to prevent frontend TypeError
+    result = [dict(r) for r in rows if r and r["id"]]
+    return jsonify({"conversations": result})
 
 @app.route("/api/conversations", methods=["POST"])
 def new_conv():

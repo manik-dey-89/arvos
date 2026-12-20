@@ -57,7 +57,7 @@ export const ChatHistory = forwardRef<ChatHistoryHandle, ChatHistoryProps>(
           : `${API}/api/conversations`
         const r = await fetch(url, { headers: authHeaders() })
         const d = await r.json()
-        setConvs(d.conversations || [])
+        setConvs((d.conversations || []).filter((c: any) => c && c.id))
       } catch { /* backend not ready */ }
       finally { setLoading(false) }
     }, [search])

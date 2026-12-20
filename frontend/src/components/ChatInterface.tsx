@@ -122,7 +122,9 @@ export function ChatInterface({ addNotification }: ChatInterfaceProps) {
       if (!r.ok) return false
       const d = await r.json()
       setActiveConvId(id)
-      setMessages(d.messages.length > 0 ? d.messages : [WELCOME_MSG()])
+      setMessages(d.messages.filter((m: any) => m && m.id && m.role).length > 0
+        ? d.messages.filter((m: any) => m && m.id && m.role)
+        : [WELCOME_MSG()])
       return true
     } catch {
       return false
