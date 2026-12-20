@@ -29,6 +29,8 @@ services:
         sync: false          # set to your frontend Render URL after deploy
       - key: PYTHON_VERSION
         value: 3.10.0
+      - key: AGENT_WS_ENABLED
+        value: "true"
 
   # ── Frontend (Next.js) ─────────────────────────────────────
   - type: web

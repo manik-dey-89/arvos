@@ -1,8 +1,10 @@
 import os, sys, json, logging, datetime, requests, sqlite3, uuid, traceback
+import threading, hmac, hashlib, time
 import bcrypt
 import jwt as pyjwt
 from flask import Flask, request, jsonify, Response
 from flask_cors import CORS
+from flask_sock import Sock
 from dotenv import load_dotenv
 
 _DIR = os.path.dirname(os.path.abspath(__file__))
@@ -22,6 +24,32 @@ def _cors_ok(origin):
 CORS(app, origins="*", supports_credentials=False,
      allow_headers=["Content-Type","Authorization"],
      methods=["GET","POST","PUT","DELETE","OPTIONS","PATCH"])
+
+# ── Companion Agent WebSocket ─────────────────────────────────────────────────
+sock = Sock(app)
+_agent_sessions = {}  # user_id -> {"ws": websocket_obj, "apps": [], "connected_at": datetime, "token": str}
+_agent_lock = threading.Lock()
+
+def _agent_token(user_id: str) -> str:
+    """Deterministic pairing token: HMAC(JWT_SECRET, user_id + 'agent')"""
+    return hmac.new(JWT_SECRET.encode(), (user_id + 'agent').encode(), hashlib.sha256).hexdigest()[:32]
+
+def _user_id_for_token(token: str):
+    """Reverse-lookup: find which user_id owns this token."""
+    with _agent_lock:
+        for uid, sess in _agent_sessions.items():
+            if sess.get('token') == token:
+                return uid
+    # Check all DB users
+    try:
+        with _db() as con:
+            rows = con.execute('SELECT id FROM users').fetchall()
+        for row in rows:
+            if _agent_token(row['id']) == token:
+                return row['id']
+    except Exception:
+        pass
+    return None
 
 GROQ_URL   = "https://api.groq.com/openai/v1/chat/completions"
 GROQ_MODEL = "qwen/qwen3.8-27b"
@@ -745,6 +773,151 @@ def sp_auth(): return jsonify({"url":"","error":"Spotify not configured on cloud
 
 @app.route("/api/spotify/<path:p>", methods=["GET","POST","PUT"])
 def sp_stub(p): return jsonify({"error":"Spotify not configured on cloud"}), 503
+
+# ── Companion Agent Routes ────────────────────────────────────────────────────
+
+@app.route('/api/agent/status')
+def agent_status():
+    uid = _uid()
+    with _agent_lock:
+        sess = _agent_sessions.get(uid)
+    if sess:
+        return jsonify({
+            'connected': True,
+            'connected_at': sess['connected_at'].isoformat() if sess.get('connected_at') else None,
+            'app_count': len(sess.get('apps', [])),
+        })
+    return jsonify({'connected': False})
+
+@app.route('/api/agent/pair', methods=['POST'])
+def agent_pair():
+    uid = _uid()
+    if uid == 'guest':
+        return jsonify({'error': 'Authentication required'}), 401
+    token = _agent_token(uid)
+    server_url = request.host_url.replace('http://', 'wss://').replace('https://', 'wss://').rstrip('/')
+    return jsonify({'token': token, 'server': server_url + '/ws/agent', 'user_id': uid})
+
+@app.route('/api/agent/apps')
+def agent_apps():
+    uid = _uid()
+    if uid == 'guest':
+        return jsonify({'error': 'Authentication required'}), 401
+    with _agent_lock:
+        sess = _agent_sessions.get(uid)
+    if not sess:
+        return jsonify({'error': 'Agent not connected'}), 503
+    # Request fresh app list
+    ws = sess.get('ws')
+    try:
+        ws.send(json.dumps({'type': 'list_apps'}))
+    except Exception:
+        pass
+    # Wait up to 10s for apps to populate
+    for _ in range(20):
+        time.sleep(0.5)
+        with _agent_lock:
+            s = _agent_sessions.get(uid)
+        if s and s.get('apps'):
+            return jsonify({'apps': s['apps'], 'count': len(s['apps'])})
+    with _agent_lock:
+        s = _agent_sessions.get(uid)
+    return jsonify({'apps': s.get('apps', []) if s else [], 'count': 0})
+
+@app.route('/api/agent/launch', methods=['POST'])
+def agent_launch():
+    uid = _uid()
+    if uid == 'guest':
+        return jsonify({'error': 'Authentication required'}), 401
+    d = request.get_json(force=True) or {}
+    path = d.get('path', '')
+    app_name = d.get('name', '')
+    if not path:
+        return jsonify({'error': 'path required'}), 400
+    with _agent_lock:
+        sess = _agent_sessions.get(uid)
+    if not sess:
+        return jsonify({'error': 'Agent not connected'}), 503
+    req_id = str(uuid.uuid4())
+    result_holder = {}
+    result_event = threading.Event()
+    with _agent_lock:
+        if uid in _agent_sessions:
+            if '_pending' not in _agent_sessions[uid]:
+                _agent_sessions[uid]['_pending'] = {}
+            _agent_sessions[uid]['_pending'][req_id] = {'event': result_event, 'result': result_holder}
+    try:
+        sess['ws'].send(json.dumps({'type': 'launch', 'id': req_id, 'path': path}))
+    except Exception as e:
+        return jsonify({'error': f'Send failed: {e}'}), 500
+    result_event.wait(timeout=10)
+    if result_holder.get('success') is True:
+        return jsonify({'success': True, 'name': app_name})
+    return jsonify({'success': False, 'error': result_holder.get('error', 'Timeout or unknown error')}), 500
+
+@sock.route('/ws/agent')
+def ws_agent(ws):
+    # Step 1: wait for auth message
+    try:
+        raw = ws.receive(timeout=15)
+    except Exception:
+        return
+    if not raw:
+        return
+    try:
+        msg = json.loads(raw)
+    except Exception:
+        return
+    if msg.get('type') != 'auth':
+        ws.send(json.dumps({'type': 'auth_fail', 'error': 'First message must be auth'}))
+        return
+    token = msg.get('token', '')
+    uid = _user_id_for_token(token)
+    if not uid:
+        ws.send(json.dumps({'type': 'auth_fail', 'error': 'Invalid token'}))
+        return
+    ws.send(json.dumps({'type': 'auth_ok', 'user_id': uid}))
+    # Register session
+    with _agent_lock:
+        _agent_sessions[uid] = {
+            'ws': ws,
+            'apps': [],
+            'connected_at': datetime.datetime.utcnow(),
+            'token': token,
+            '_pending': {},
+        }
+    logger.info(f'[Agent] Connected: user={uid}')
+    try:
+        while True:
+            try:
+                raw = ws.receive(timeout=60)
+            except Exception:
+                break
+            if raw is None:
+                break
+            try:
+                msg = json.loads(raw)
+            except Exception:
+                continue
+            mtype = msg.get('type')
+            if mtype == 'apps':
+                with _agent_lock:
+                    if uid in _agent_sessions:
+                        _agent_sessions[uid]['apps'] = msg.get('apps', [])
+            elif mtype == 'launch_result':
+                req_id = msg.get('id')
+                with _agent_lock:
+                    pending = _agent_sessions.get(uid, {}).get('_pending', {})
+                    if req_id in pending:
+                        pending[req_id]['result']['success'] = msg.get('success', False)
+                        pending[req_id]['result']['error'] = msg.get('error', '')
+                        pending[req_id]['event'].set()
+            elif mtype == 'pong':
+                pass
+    finally:
+        with _agent_lock:
+            _agent_sessions.pop(uid, None)
+        logger.info(f'[Agent] Disconnected: user={uid}')
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback, useRef } from 'react'
+import { useState, useCallback, useRef, useEffect } from 'react'
 import {
   CubeIcon,
   PlayIcon,
@@ -62,6 +62,13 @@ import { API_URL as API_BASE, authHeaders } from '@/lib/api'
 import { logActivity } from './CommandHistory'
 
 // ─── Component ────────────────────────────────────────────────────────────────
+
+// ─── Deployed-environment Agent types ────────────────────────────────────────
+interface AgentApp {
+  name: string
+  path: string
+  icon: string
+}
 
 export function AppLauncher({ addNotification }: AppLauncherProps) {
   const [searchQuery, setSearchQuery]     = useState('')
@@ -282,10 +289,115 @@ export function AppLauncher({ addNotification }: AppLauncherProps) {
     return                        <ExclamationCircleIcon className="w-4 h-4 text-red-400 absolute top-1 right-1" />
   }
 
+  // ─── Deployed environment: companion agent state ──────────────────────────
+  const isDeployed = !API_BASE.includes('localhost') && !API_BASE.includes('127.0.0.1')
+
+  const [agentConnected, setAgentConnected]           = useState(false)
+  const [agentApps, setAgentApps]                     = useState<AgentApp[]>([])
+  const [agentPairingToken, setAgentPairingToken]     = useState<string | null>(null)
+  const [agentTokenLoading, setAgentTokenLoading]     = useState(false)
+  const [agentCheckingConn, setAgentCheckingConn]     = useState(false)
+  const [agentLaunchingPath, setAgentLaunchingPath]   = useState<string | null>(null)
+  const [agentLaunchStatus, setAgentLaunchStatus]     = useState<Record<string, 'success' | 'error'>>({})
+  const [agentAppFilter, setAgentAppFilter]           = useState('')
+
+  useEffect(() => {
+    if (!isDeployed) return
+    fetch(`${API_BASE}/api/agent/status`, { headers: authHeaders() })
+      .then(r => r.json())
+      .then(d => {
+        setAgentConnected(d.connected === true)
+        if (d.connected) {
+          fetch(`${API_BASE}/api/agent/apps`, { headers: authHeaders() })
+            .then(r => r.json())
+            .then(d2 => { if (d2.apps) setAgentApps(d2.apps) })
+            .catch(() => {})
+        } else {
+          setAgentTokenLoading(true)
+          fetch(`${API_BASE}/api/agent/pair`, { method: 'POST', headers: authHeaders() })
+            .then(r => r.json())
+            .then(d2 => { if (d2.token) setAgentPairingToken(d2.token) })
+            .catch(() => {})
+            .finally(() => setAgentTokenLoading(false))
+        }
+      })
+      .catch(() => {})
+  }, [isDeployed])
+
+  const checkAgentConnection = useCallback(async () => {
+    setAgentCheckingConn(true)
+    try {
+      const r = await fetch(`${API_BASE}/api/agent/status`, { headers: authHeaders() })
+      const d = await r.json()
+      setAgentConnected(d.connected === true)
+      if (d.connected) {
+        const r2 = await fetch(`${API_BASE}/api/agent/apps`, { headers: authHeaders() })
+        const d2 = await r2.json()
+        if (d2.apps) setAgentApps(d2.apps)
+        addNotification('✅ Agent connected! Your apps are loaded.')
+      } else {
+        addNotification('❌ Agent not connected yet. Make sure the companion agent is running.')
+      }
+    } catch {
+      addNotification('❌ Could not reach backend.')
+    } finally {
+      setAgentCheckingConn(false)
+    }
+  }, [addNotification])
+
+  const launchAgentApp = useCallback(async (agentApp: AgentApp) => {
+    setAgentLaunchingPath(agentApp.path)
+    addNotification(`Launching ${agentApp.name}…`)
+    try {
+      const r = await fetch(`${API_BASE}/api/agent/launch`, {
+        method: 'POST',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ path: agentApp.path, name: agentApp.name }),
+      })
+      const d = await r.json()
+      if (r.ok && d.success) {
+        addNotification(`✅ ${agentApp.name} launched on your device`)
+        setAgentLaunchStatus(prev => ({ ...prev, [agentApp.path]: 'success' }))
+        setTimeout(() => setAgentLaunchStatus(prev => { const n = { ...prev }; delete n[agentApp.path]; return n }), 4000)
+      } else {
+        addNotification(`❌ Failed to launch ${agentApp.name}: ${d.error || 'Unknown error'}`)
+        setAgentLaunchStatus(prev => ({ ...prev, [agentApp.path]: 'error' }))
+        setTimeout(() => setAgentLaunchStatus(prev => { const n = { ...prev }; delete n[agentApp.path]; return n }), 4000)
+      }
+    } catch {
+      addNotification(`❌ Backend unreachable.`)
+    } finally {
+      setAgentLaunchingPath(null)
+    }
+  }, [addNotification])
+
   // ─── Render ───────────────────────────────────────────────────────────────
 
   return (
     <div className="h-full flex flex-col space-y-4">
+
+      {/* ── Deployed companion agent panel ──────────────────────────── */}
+      {isDeployed && (
+        <div className="space-y-4">
+          {!agentConnected ? (
+            <AgentConnectionPanel
+              pairingToken={agentPairingToken}
+              loadingToken={agentTokenLoading}
+              onCheckConnection={checkAgentConnection}
+              checking={agentCheckingConn}
+            />
+          ) : (
+            <AgentAppGrid
+              apps={agentApps}
+              onLaunch={launchAgentApp}
+              launchingPath={agentLaunchingPath}
+              launchStatus={agentLaunchStatus}
+              filterQuery={agentAppFilter}
+              onFilterChange={setAgentAppFilter}
+            />
+          )}
+        </div>
+      )}
 
       {/* ── Header + Search bar ─────────────────────────────────────────── */}
       <div className="glass-morphism p-5 rounded-xl">
@@ -602,3 +714,113 @@ export function AppLauncher({ addNotification }: AppLauncherProps) {
   )
 }
 
+
+// --- Deployed-environment Agent UI Components -----------------------------
+
+interface AgentConnectionPanelProps {
+  pairingToken: string | null
+  loadingToken: boolean
+  onCheckConnection: () => void
+  checking: boolean
+}
+
+export function AgentConnectionPanel({ pairingToken, loadingToken, onCheckConnection, checking }: AgentConnectionPanelProps) {
+  return (
+    <div className="glass-morphism p-5 rounded-xl border border-blue-500/30">
+      <h4 className="text-base font-semibold text-blue-300 mb-3">?? Connect Your Device</h4>
+      <p className="text-sm text-slate-400 mb-4">
+        To launch apps from this website, run the ARVOS Companion Agent on your Windows PC.
+      </p>
+      <ol className="space-y-2 text-sm text-slate-300 mb-4 list-decimal list-inside">
+        <li>Install Python 3.9+ on your Windows PC</li>
+        <li>Download <code className="text-blue-300">companion/agent.py</code> from the project repository</li>
+        <li>Run: <code className="text-blue-300">pip install websockets</code></li>
+        <li>
+          Run the agent with your pairing token:
+          {loadingToken ? (
+            <span className="ml-2 text-slate-500">Loading token�</span>
+          ) : pairingToken ? (
+            <div className="mt-2 p-2 bg-slate-800/60 rounded-lg font-mono text-xs text-green-300 break-all">
+              python agent.py --token {pairingToken} --server wss://arvos-backend.onrender.com
+            </div>
+          ) : (
+            <span className="ml-2 text-red-400">Log in to get your token</span>
+          )}
+        </li>
+      </ol>
+      <button
+        onClick={onCheckConnection}
+        disabled={checking}
+        className="flex items-center gap-2 px-4 py-2 bg-blue-600/20 hover:bg-blue-600/40 border border-blue-500/30 rounded-lg text-blue-300 text-sm transition-all disabled:opacity-50"
+      >
+        {checking ? (
+          <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
+          </svg>
+        ) : '??'}
+        Check Connection
+      </button>
+    </div>
+  )
+}
+
+interface AgentAppGridProps {
+  apps: AgentApp[]
+  onLaunch: (app: AgentApp) => void
+  launchingPath: string | null
+  launchStatus: Record<string, 'success' | 'error'>
+  filterQuery: string
+  onFilterChange: (q: string) => void
+}
+
+export function AgentAppGrid({ apps, onLaunch, launchingPath, launchStatus, filterQuery, onFilterChange }: AgentAppGridProps) {
+  const filtered = apps.filter(a => a.name.toLowerCase().includes(filterQuery.toLowerCase()))
+  return (
+    <div className="glass-morphism p-5 rounded-xl">
+      <div className="flex items-center justify-between mb-3">
+        <h4 className="text-sm font-semibold text-purple-300">Your Device Apps ({apps.length})</h4>
+        <input
+          type="text"
+          value={filterQuery}
+          onChange={e => onFilterChange(e.target.value)}
+          placeholder="Filter apps�"
+          className="px-3 py-1.5 glass-input rounded-lg text-sm w-40"
+        />
+      </div>
+      {filtered.length === 0 ? (
+        <p className="text-slate-500 text-sm py-4 text-center">No apps match &quot;{filterQuery}&quot;</p>
+      ) : (
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 max-h-72 overflow-y-auto pr-1">
+          {filtered.map(app => {
+            const status = launchStatus[app.path]
+            return (
+              <button
+                key={app.path}
+                onClick={() => onLaunch(app)}
+                disabled={launchingPath === app.path}
+                className={`relative flex flex-col items-center gap-2 p-3 rounded-xl border transition-all text-center ${
+                  status === 'success' ? 'bg-green-900/20 border-green-600/30' :
+                  status === 'error'   ? 'bg-red-900/20 border-red-600/30' :
+                  'bg-white/5 hover:bg-white/8 border-transparent hover:border-aurora-cyan/20'
+                }`}
+              >
+                <div className="w-10 h-10 bg-aurora-cyan/10 rounded-xl flex items-center justify-center text-xl">
+                  {launchingPath === app.path ? (
+                    <svg className="w-5 h-5 animate-spin text-purple-400" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
+                    </svg>
+                  ) : app.icon ? (
+                    <img src={app.icon} alt="" className="w-7 h-7 object-contain" />
+                  ) : '???'}
+                </div>
+                <span className="text-xs text-white leading-tight truncate w-full">{app.name}</span>
+              </button>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+}
