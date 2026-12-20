@@ -623,19 +623,124 @@ def geocode():
 
 @app.route("/api/nearby")
 def nearby():
-    lat = request.args.get("lat","0")
-    lon = request.args.get("lon","0")
-    cat = request.args.get("category","hospital")
+    lat = request.args.get("lat", "0")
+    lon = request.args.get("lon", "0")
+    cat = request.args.get("category", "hospital")
+    radius = request.args.get("radius", "5000")
+
     try:
         la, lo = float(lat), float(lon)
-        r = requests.get(
-            f"https://nominatim.openstreetmap.org/search?q={cat}&format=json&limit=10"
-            f"&viewbox={lo-0.1},{la+0.1},{lo+0.1},{la-0.1}&bounded=1",
-            timeout=10, headers={"User-Agent":"ARVOS/1.0"})
-        return jsonify({"results":[{"name":x.get("display_name",""),
-            "lat":float(x["lat"]),"lon":float(x["lon"])} for x in r.json()[:10]] if r.ok else []})
+        rad = min(int(float(radius)), 10000)  # cap at 10km
+
+        # Map frontend category names to OSM amenity/shop tags
+        cat_map = {
+            "hospital":    'amenity~"hospital|clinic|doctors"',
+            "pharmacy":    'amenity="pharmacy"',
+            "police":      'amenity="police"',
+            "fire_station":'amenity="fire_station"',
+            "restaurant":  'amenity~"restaurant|cafe|fast_food"',
+            "grocery":     'shop~"supermarket|grocery|convenience"',
+            "fuel":        'amenity="fuel"',
+            "bank":        'amenity~"bank|atm"',
+            "airport":     'aeroway~"aerodrome|airport"',
+            "school":      'amenity~"school|university|college"',
+            "hotel":       'tourism~"hotel|motel|hostel|guest_house"',
+            "bus_stop":    'highway="bus_stop"',
+            "railway":     'railway~"station|halt"',
+        }
+
+        osm_filter = cat_map.get(cat, f'amenity="{cat}"')
+
+        # Overpass API query — finds real POIs around the coordinates
+        query = f"""
+[out:json][timeout:15];
+(
+  node[{osm_filter}](around:{rad},{la},{lo});
+  way[{osm_filter}](around:{rad},{la},{lo});
+);
+out center 20;
+"""
+        # Try multiple Overpass endpoints for reliability
+        overpass_endpoints = [
+            "https://overpass-api.de/api/interpreter",
+            "https://lz4.overpass-api.de/api/interpreter",
+            "https://z.overpass-api.de/api/interpreter",
+        ]
+        resp = None
+        for endpoint in overpass_endpoints:
+            try:
+                resp = requests.post(
+                    endpoint,
+                    data={"data": query},
+                    timeout=20,
+                    headers={"User-Agent": "ARVOS/1.0", "Accept": "application/json"}
+                )
+                if resp.ok:
+                    break
+            except Exception:
+                continue
+
+        if not resp or not resp.ok:
+            # Final fallback: Nominatim simple search
+            nr = requests.get(
+                f"https://nominatim.openstreetmap.org/search",
+                params={"q": cat, "format": "json", "limit": 15,
+                        "viewbox": f"{lo-0.05},{la+0.05},{lo+0.05},{la-0.05}",
+                        "bounded": 1},
+                timeout=10, headers={"User-Agent": "ARVOS/1.0"})
+            if nr.ok:
+                nom_results = []
+                for x in nr.json()[:15]:
+                    r_lat, r_lon = float(x["lat"]), float(x["lon"])
+                    dlat = (r_lat - la) * 111000
+                    dlon = (r_lon - lo) * 111000 * 0.85
+                    dist = int((dlat**2 + dlon**2) ** 0.5)
+                    nom_results.append({
+                        "name": x.get("display_name","").split(",")[0],
+                        "lat": r_lat, "lon": r_lon,
+                        "address": x.get("display_name",""),
+                        "phone": "", "website": "", "distance": dist, "tags": {}
+                    })
+                nom_results.sort(key=lambda x: x["distance"])
+                return jsonify({"results": nom_results, "source": "nominatim", "count": len(nom_results)})
+            return jsonify({"error": "Location service unavailable"}), 500
+
+        elements = resp.json().get("elements", [])
+        results = []
+        for el in elements[:20]:
+            tags = el.get("tags", {})
+            name = tags.get("name") or tags.get("name:en") or cat.title()
+            # Get coordinates — nodes have lat/lon directly, ways have center
+            if el.get("type") == "node":
+                r_lat, r_lon = el.get("lat", la), el.get("lon", lo)
+            else:
+                center = el.get("center", {})
+                r_lat, r_lon = center.get("lat", la), center.get("lon", lo)
+
+            # Calculate rough distance in meters
+            dlat = (r_lat - la) * 111000
+            dlon = (r_lon - lo) * 111000 * 0.85
+            dist = int((dlat**2 + dlon**2) ** 0.5)
+
+            results.append({
+                "name":    name,
+                "lat":     r_lat,
+                "lon":     r_lon,
+                "address": tags.get("addr:full") or tags.get("addr:street", ""),
+                "phone":   tags.get("phone") or tags.get("contact:phone", ""),
+                "website": tags.get("website") or tags.get("contact:website", ""),
+                "distance": dist,
+                "tags":    {k: v for k, v in tags.items() if k in ("opening_hours","operator","brand")},
+            })
+
+        # Sort by distance
+        results.sort(key=lambda x: x["distance"])
+
+        return jsonify({"results": results, "source": "overpass", "count": len(results)})
+
     except Exception as e:
-        return jsonify({"error":str(e)}), 500
+        logger.error(f"Nearby error: {e}", exc_info=True)
+        return jsonify({"error": str(e)}), 500
 
 @app.route("/api/apps/launch", methods=["POST"])
 def launch(): return jsonify({"error":"Not available on cloud"}), 501
