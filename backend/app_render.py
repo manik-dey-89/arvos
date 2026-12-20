@@ -111,6 +111,70 @@ sock = Sock(app)
 _agent_sessions = {}  # user_id -> {"ws": websocket_obj, "apps": [], "connected_at": datetime, "token": str}
 _agent_lock = threading.Lock()
 
+@sock.route('/ws/agent')
+def ws_agent(ws):
+    """WebSocket endpoint for companion agent connections."""
+    uid = None
+    try:
+        # Step 1: Wait for auth message
+        raw = ws.receive(timeout=15)
+        if not raw:
+            return
+        msg = json.loads(raw)
+        if msg.get('type') != 'auth':
+            ws.send(json.dumps({'type': 'auth_failed', 'error': 'First message must be auth'}))
+            return
+
+        token = msg.get('token', '')
+        uid = _user_id_for_token(token)
+        if not uid:
+            ws.send(json.dumps({'type': 'auth_failed', 'error': 'Invalid token'}))
+            return
+
+        ws.send(json.dumps({'type': 'auth_ok', 'user_id': uid}))
+        logger.info(f"[Agent] Authenticated: {uid}")
+
+        # Register session
+        with _agent_lock:
+            _agent_sessions[uid] = {'ws': ws, 'apps': [], 'connected_at': datetime.datetime.utcnow().isoformat(), 'token': token}
+
+        # Step 2: Request app list immediately
+        ws.send(json.dumps({'type': 'list_apps'}))
+
+        # Step 3: Handle incoming messages
+        while True:
+            try:
+                data = ws.receive(timeout=60)
+                if data is None:
+                    break
+                incoming = json.loads(data)
+                msg_type = incoming.get('type')
+
+                if msg_type == 'apps':
+                    apps = incoming.get('apps', [])
+                    with _agent_lock:
+                        if uid in _agent_sessions:
+                            _agent_sessions[uid]['apps'] = apps
+                    logger.info(f"[Agent] {uid} sent {len(apps)} apps")
+
+                elif msg_type == 'launch_result':
+                    logger.info(f"[Agent] Launch result: {incoming}")
+
+                elif msg_type == 'pong':
+                    pass  # keepalive
+
+            except Exception as e:
+                logger.warning(f"[Agent] receive error: {e}")
+                break
+
+    except Exception as e:
+        logger.warning(f"[Agent] connection error: {e}")
+    finally:
+        if uid:
+            with _agent_lock:
+                _agent_sessions.pop(uid, None)
+            logger.info(f"[Agent] Disconnected: {uid}")
+
 def _agent_token(user_id: str) -> str:
     """Deterministic pairing token: HMAC(JWT_SECRET, user_id + 'agent')"""
     return hmac.new(JWT_SECRET.encode(), (user_id + 'agent').encode(), hashlib.sha256).hexdigest()[:32]
