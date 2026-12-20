@@ -82,13 +82,21 @@ def _uid():
     return "guest"
 
 # ── Groq ──────────────────────────────────────────────────────────
-def _groq_stream(messages):
+def _groq_stream(messages, model=None):
     if not GROQ_KEY:
         yield " [No GROQ_API_KEY set]"; return
+    if model is None:
+        model = GROQ_MODEL
     headers = {"Authorization": f"Bearer {GROQ_KEY}", "Content-Type": "application/json"}
-    payload = {"model": GROQ_MODEL, "messages": messages, "stream": True, "max_tokens": 1024}
+    payload = {"model": model, "messages": messages, "stream": True, "max_tokens": 1024}
     try:
         with requests.post(GROQ_URL, json=payload, headers=headers, stream=True, timeout=60) as r:
+            if r.status_code == 429:
+                # Request too large — retry with smaller model or truncated messages
+                if model == GROQ_MODEL:
+                    yield from _groq_stream(_truncate_messages(messages), model="allam-2-7b")
+                    return
+                yield f" [Groq rate limit: {r.text[:100]}]"; return
             if r.status_code != 200:
                 yield f" [Groq {r.status_code}: {r.text[:100]}]"; return
             for line in r.iter_lines():
@@ -104,18 +112,33 @@ def _groq_stream(messages):
     except Exception as e:
         yield f" [Groq error: {e}]"
 
-def _groq_sync(messages):
+def _groq_sync(messages, model=None):
     if not GROQ_KEY: return ""
+    if model is None:
+        model = GROQ_MODEL
     headers = {"Authorization": f"Bearer {GROQ_KEY}", "Content-Type": "application/json"}
     try:
         r = requests.post(GROQ_URL,
-            json={"model": GROQ_MODEL, "messages": messages, "stream": False, "max_tokens": 1024},
+            json={"model": model, "messages": messages, "stream": False, "max_tokens": 1024},
             headers=headers, timeout=60)
+        if r.status_code == 429 and model == GROQ_MODEL:
+            # Too large — retry with truncated messages and fallback model
+            return _groq_sync(_truncate_messages(messages), model="allam-2-7b")
         if r.ok:
             return r.json()["choices"][0]["message"]["content"].strip()
     except Exception as e:
         logger.error(f"Groq sync: {e}")
     return ""
+
+def _truncate_messages(messages, max_chars=4000):
+    """Truncate message content to stay within model limits."""
+    result = []
+    for msg in messages:
+        content = msg.get("content", "")
+        if len(content) > max_chars:
+            content = content[:max_chars] + "\n\n[... truncated for length ...]"
+        result.append({**msg, "content": content})
+    return result
 
 def _should_search(msg):
     triggers = ["search","latest","current","today","news","who is","what is the",
@@ -128,14 +151,17 @@ def _search(query):
     if not NEWS_KEY: return ""
     try:
         r = requests.get("https://newsapi.org/v2/everything",
-            params={"q": query, "pageSize": 5, "sortBy": "relevancy", "apiKey": NEWS_KEY},
+            params={"q": query, "pageSize": 3, "sortBy": "relevancy", "apiKey": NEWS_KEY},
             timeout=10)
         if r.ok:
-            arts = r.json().get("articles", [])[:5]
+            arts = r.json().get("articles", [])[:3]
             lines = ["[WEB SEARCH RESULTS]"]
             for i, a in enumerate(arts, 1):
                 lines.append(f"[{i}] {a.get('title','')}")
-                if a.get("description"): lines.append(f"    {a['description']}")
+                desc = a.get("description","")
+                if desc:
+                    # Truncate each snippet to avoid bloating the context
+                    lines.append(f"    {desc[:200]}")
             return "\n".join(lines)
     except Exception: pass
     return ""
