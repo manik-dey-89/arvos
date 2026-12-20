@@ -15,3 +15,5 @@ pyswisseph==2.10.3.1
 scour==0.38.2
 requests-cache==1.2.1
 typing-extensions==4.12.2
+PyPDF2==3.0.1
+python-docx==0.8.11

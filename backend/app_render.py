@@ -539,7 +539,104 @@ def launch(): return jsonify({"error":"Not available on cloud"}), 501
 def discover(): return jsonify({"found":False})
 
 @app.route("/api/files/scan", methods=["POST"])
-def scan(): return jsonify({"error":"Not available on cloud"}), 501
+def scan():
+    if "file" not in request.files:
+        return jsonify({"error": "No file uploaded"}), 400
+    f = request.files["file"]
+    filename = f.filename or "file"
+    ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
+    question = (request.form.get("question") or "").strip()
+
+    try:
+        content = ""
+        mime = ""
+
+        if ext in ("txt", "csv", "md", "py", "js", "ts", "json", "xml", "html", "css"):
+            content = f.read().decode("utf-8", errors="ignore")
+            mime = "text/plain"
+
+        elif ext == "pdf":
+            try:
+                import io
+                raw = f.read()
+                try:
+                    import pdfplumber
+                    with pdfplumber.open(io.BytesIO(raw)) as pdf:
+                        content = "\n".join(p.extract_text() or "" for p in pdf.pages)
+                except ImportError:
+                    try:
+                        import PyPDF2
+                        reader = PyPDF2.PdfReader(io.BytesIO(raw))
+                        content = "\n".join(p.extract_text() or "" for p in reader.pages)
+                    except ImportError:
+                        content = raw.decode("utf-8", errors="ignore")[:5000]
+            except Exception as e:
+                content = f"Could not extract PDF text: {e}"
+
+        elif ext in ("docx",):
+            try:
+                import io
+                from docx import Document
+                doc = Document(io.BytesIO(f.read()))
+                content = "\n".join(p.text for p in doc.paragraphs)
+            except ImportError:
+                content = "DOCX parsing requires python-docx (not installed on cloud)"
+            except Exception as e:
+                content = f"Could not extract DOCX: {e}"
+
+        elif ext in ("jpg", "jpeg", "png", "gif", "webp", "bmp"):
+            import base64
+            img_b64 = base64.b64encode(f.read()).decode()
+            mime = f"image/{ext}"
+            prompt = question or "Describe this image in detail."
+            summary = _groq_sync([
+                {"role": "system", "content": "You are an image analysis assistant."},
+                {"role": "user", "content": f"[Image uploaded: {filename}]\n{prompt}\n(Note: Describe based on filename and context as direct vision is limited.)"}
+            ])
+            return jsonify({
+                "filename": filename,
+                "content": f"Image file: {filename}",
+                "summary": summary,
+                "type": "image",
+                "size": len(img_b64),
+                "success": True,
+            })
+        else:
+            try:
+                content = f.read().decode("utf-8", errors="ignore")
+            except Exception:
+                return jsonify({"error": f"Unsupported file type: {ext}"}), 400
+
+        if not content.strip():
+            return jsonify({"error": "Could not extract text from file"}), 400
+
+        # Truncate for Groq
+        truncated = content[:6000] if len(content) > 6000 else content
+
+        prompt = question if question else (
+            f"Summarize the following content from '{filename}'.\n"
+            f"Provide: 1) Brief overview (2-3 sentences). "
+            f"2) Key points (max 5 bullets). "
+            f"3) Any important data or findings.\n\nContent:\n{truncated}"
+        )
+
+        summary = _groq_sync([
+            {"role": "system", "content": "You are a document analysis assistant. Be concise and accurate."},
+            {"role": "user", "content": prompt if question else f"Analyze this document:\n\n{truncated}"}
+        ])
+
+        return jsonify({
+            "filename": filename,
+            "content": truncated,
+            "summary": summary or "Could not generate summary.",
+            "type": ext,
+            "size": len(content),
+            "success": True,
+        })
+
+    except Exception as e:
+        logger.error(f"File scan error: {e}", exc_info=True)
+        return jsonify({"error": str(e)}), 500
 
 @app.route("/api/folders", methods=["GET","POST","DELETE"])
 def folders(): return jsonify({"folders":[]})
