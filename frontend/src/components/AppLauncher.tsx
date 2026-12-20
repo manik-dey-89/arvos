@@ -751,7 +751,18 @@ export function AgentConnectionPanel({ pairingToken, loadingToken, onCheckConnec
         </li>
         <li className="flex gap-2">
           <span className="text-cyan-400 font-bold flex-shrink-0">2.</span>
-          <span>Download <code className="text-cyan-300 bg-slate-800 px-1 rounded">companion/agent.py</code> from the <a href="https://github.com/manik-dey-89/arvos" target="_blank" rel="noreferrer" className="text-cyan-400 underline">GitHub repo</a></span>
+          <span>
+            Download the agent file:{' '}
+            <a
+              href="https://raw.githubusercontent.com/manik-dey-89/arvos/main/companion/agent.py"
+              download="agent.py"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 px-2 py-0.5 bg-cyan-500/15 border border-cyan-500/30 rounded text-cyan-300 hover:bg-cyan-500/25 transition-all"
+            >
+              ⬇ Download agent.py
+            </a>
+          </span>
         </li>
         <li className="flex gap-2">
           <span className="text-cyan-400 font-bold flex-shrink-0">3.</span>
