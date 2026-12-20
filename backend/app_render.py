@@ -613,27 +613,79 @@ def get_conv(cid):
 
 @app.route("/api/conversations/<cid>/messages", methods=["POST"])
 def add_conv_message(cid):
-    """Save a message to an existing conversation (used by image gen etc.)"""
+    """Handle chat message — calls Groq AI and returns both user + assistant messages."""
     uid = _uid()
-    d = request.get_json(force=True) or {}
-    msg = (d.get("message") or d.get("content") or "").strip()
-    image_data = d.get("image_data","")
-    source = d.get("source","user")
     now = datetime.datetime.utcnow().isoformat()
+
+    # Parse request (supports both JSON and FormData)
+    if request.content_type and 'application/json' in request.content_type:
+        d = request.get_json(force=True) or {}
+        msg = (d.get("message") or "").strip()
+        image_data = d.get("image_data", "")
+    else:
+        msg = (request.form.get("message") or "").strip()
+        image_data = ""
+
+    if not msg and not image_data:
+        return jsonify({"error": "No message"}), 400
+
     try:
+        # Ensure conversation exists
         with _db() as con:
-            # Ensure conversation exists
-            if not con.execute("SELECT id FROM conversations WHERE id=?",(cid,)).fetchone():
+            if not con.execute("SELECT id FROM conversations WHERE id=?", (cid,)).fetchone():
                 con.execute("INSERT INTO conversations VALUES (?,?,?,?,?)",
                             (cid, uid, msg[:50] or "Conversation", now, now))
-            mid = str(uuid.uuid4())
-            content = msg
-            if image_data:
-                content = f"[image]{image_data}"
+
+        # Build message history for context
+        with _db() as con:
+            history_rows = con.execute(
+                "SELECT role, content FROM messages WHERE conversation_id=? ORDER BY created_at DESC LIMIT 20",
+                (cid,)).fetchall()
+        history = [{"role": r["role"], "content": r["content"]}
+                   for r in reversed(history_rows) if r and r["role"] in ("user","assistant")]
+
+        # Check if we need web search
+        search_ctx = ""
+        if _should_search(msg):
+            search_ctx = _search(msg)
+
+        # Build Groq messages
+        groq_messages = [{"role": "system", "content": SYSTEM}]
+        groq_messages.extend(history[-10:])
+        content = f"{search_ctx}\n\nUser: {msg}" if search_ctx else msg
+        groq_messages.append({"role": "user", "content": content})
+
+        # Get AI response (non-streaming for this endpoint)
+        ai_response = _groq_sync(groq_messages)
+        if not ai_response:
+            ai_response = "I'm having trouble responding right now. Please try again."
+
+        # Save both messages to DB
+        user_mid = str(uuid.uuid4())
+        asst_mid = str(uuid.uuid4())
+        with _db() as con:
             con.execute("INSERT OR IGNORE INTO messages VALUES (?,?,?,?,?)",
-                        (mid, cid, source, content, now))
-        return jsonify({"id": mid, "success": True})
+                        (user_mid, cid, "user", msg, now))
+            con.execute("INSERT OR IGNORE INTO messages VALUES (?,?,?,?,?)",
+                        (asst_mid, cid, "assistant", ai_response, now))
+            con.execute("UPDATE conversations SET updated_at=? WHERE id=?", (now, cid))
+
+        source = "web" if search_ctx else "ai"
+        return jsonify({
+            "user_message": {
+                "id": user_mid, "role": "user", "content": msg,
+                "source": "user", "created_at": now,
+                "conversation_id": cid,
+            },
+            "assistant_message": {
+                "id": asst_mid, "role": "assistant", "content": ai_response,
+                "source": source, "created_at": now,
+                "conversation_id": cid,
+            },
+            "success": True,
+        })
     except Exception as e:
+        logger.error(f"Chat message error: {e}", exc_info=True)
         return jsonify({"error": str(e)}), 500
 
 @app.route("/api/memories")
