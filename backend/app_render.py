@@ -85,6 +85,16 @@ CORS(app, origins="*", supports_credentials=False,
      allow_headers=["Content-Type","Authorization"],
      methods=["GET","POST","PUT","DELETE","OPTIONS","PATCH"])
 
+@app.before_request
+def handle_options():
+    if request.method == "OPTIONS":
+        from flask import make_response
+        resp = make_response("", 204)
+        resp.headers["Access-Control-Allow-Origin"] = "*"
+        resp.headers["Access-Control-Allow-Methods"] = "GET,POST,PUT,DELETE,OPTIONS,PATCH"
+        resp.headers["Access-Control-Allow-Headers"] = "Content-Type,Authorization"
+        return resp
+
 # ── Companion Agent WebSocket ─────────────────────────────────────────────────
 sock = Sock(app)
 _agent_sessions = {}  # user_id -> {"ws": websocket_obj, "apps": [], "connected_at": datetime, "token": str}
@@ -585,6 +595,31 @@ def get_conv(cid):
         msgs = con.execute(
             "SELECT * FROM messages WHERE conversation_id=? ORDER BY created_at",(cid,)).fetchall()
     return jsonify({"messages":[dict(m) for m in msgs]})
+
+@app.route("/api/conversations/<cid>/messages", methods=["POST"])
+def add_conv_message(cid):
+    """Save a message to an existing conversation (used by image gen etc.)"""
+    uid = _uid()
+    d = request.get_json(force=True) or {}
+    msg = (d.get("message") or d.get("content") or "").strip()
+    image_data = d.get("image_data","")
+    source = d.get("source","user")
+    now = datetime.datetime.utcnow().isoformat()
+    try:
+        with _db() as con:
+            # Ensure conversation exists
+            if not con.execute("SELECT id FROM conversations WHERE id=?",(cid,)).fetchone():
+                con.execute("INSERT INTO conversations VALUES (?,?,?,?,?)",
+                            (cid, uid, msg[:50] or "Conversation", now, now))
+            mid = str(uuid.uuid4())
+            content = msg
+            if image_data:
+                content = f"[image]{image_data}"
+            con.execute("INSERT OR IGNORE INTO messages VALUES (?,?,?,?,?)",
+                        (mid, cid, source, content, now))
+        return jsonify({"id": mid, "success": True})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
 
 @app.route("/api/memories")
 def get_mems():
