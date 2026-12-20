@@ -285,7 +285,7 @@ export function ChatInterface({ addNotification }: ChatInterfaceProps) {
     }
     setMessages(prev => {
       // Replace the welcome message on the first real send
-      const without = prev.filter(m => m.id !== 'welcome')
+      const without = prev.filter(m => m && m.id !== 'welcome')
       return [...without, tmpUser, tmpAsst]
     })
     setInput('')
@@ -310,7 +310,7 @@ export function ChatInterface({ addNotification }: ChatInterfaceProps) {
       const data = await res.json()
 
       setMessages(prev => {
-        const without = prev.filter(m => !m.id.startsWith('tmp-'))
+        const without = prev.filter(m => m && m.id && !m.id.startsWith('tmp-'))
         return [...without, data.user_message, data.assistant_message]
       })
       // Refresh the history sidebar now that this conversation has messages
@@ -334,7 +334,7 @@ export function ChatInterface({ addNotification }: ChatInterfaceProps) {
 
   const exportChat = () => {
     const txt = messages
-      .filter(m => m.id !== 'welcome')
+      .filter(m => m && m.id !== 'welcome')
       .map(m => `[${fmtTime(m.created_at)}] ${m.role.toUpperCase()}: ${m.content}`)
       .join('\n\n')
     const blob = new Blob([txt], { type: 'text/plain' })
@@ -528,7 +528,7 @@ export function ChatInterface({ addNotification }: ChatInterfaceProps) {
                         }
                         const now = new Date().toISOString()
                         setMessages(prev => {
-                          const without = prev.filter(m => m.id !== 'welcome')
+                          const without = prev.filter(m => m && m.id !== 'welcome')
                           return [...without,
                             { id:`imggen-u-${Date.now()}`, role:'user', content:`🎨 Generate an image: ${prompt}`, source:'user', created_at:now },
                             { id:`imggen-a-${Date.now()}`, role:'assistant', content:`Here's your AI-generated image for: **${prompt}**`, source:'image_gen', image_data:imageB64, created_at:now },
