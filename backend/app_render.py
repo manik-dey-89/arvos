@@ -312,16 +312,23 @@ def news():
 def yt():
     q = request.args.get("q","")
     if not q: return jsonify({"error":"q required"}), 400
-    if not YT_KEY: return jsonify({"results":[]})
+    if not YT_KEY: return jsonify({"videos":[], "results":[]})
+    max_results = request.args.get("max_results", 10, type=int)
     try:
         r = requests.get("https://www.googleapis.com/youtube/v3/search",
-            params={"part":"snippet","q":q,"maxResults":10,"type":"video","key":YT_KEY}, timeout=10)
-        return jsonify({"results":[{
-            "videoId":i.get("id",{}).get("videoId",""),
-            "title":i.get("snippet",{}).get("title",""),
-            "thumbnail":i.get("snippet",{}).get("thumbnails",{}).get("medium",{}).get("url",""),
-            "channel":i.get("snippet",{}).get("channelTitle",""),
-        } for i in r.json().get("items",[]) if i.get("id",{}).get("videoId")]})
+            params={"part":"snippet","q":q,"maxResults":max_results,"type":"video","key":YT_KEY}, timeout=10)
+        items = r.json().get("items",[]) if r.ok else []
+        videos = [{
+            "videoId":    i.get("id",{}).get("videoId",""),
+            "title":      i.get("snippet",{}).get("title",""),
+            "thumbnail":  i.get("snippet",{}).get("thumbnails",{}).get("medium",{}).get("url",""),
+            "channel":    i.get("snippet",{}).get("channelTitle",""),
+            "description":i.get("snippet",{}).get("description",""),
+            "publishedAt":i.get("snippet",{}).get("publishedAt",""),
+            "watchUrl":   f"https://www.youtube.com/watch?v={i.get('id',{}).get('videoId','')}",
+            "embedUrl":   f"https://www.youtube.com/embed/{i.get('id',{}).get('videoId','')}",
+        } for i in items if i.get("id",{}).get("videoId")]
+        return jsonify({"videos": videos, "results": videos})
     except Exception as e:
         return jsonify({"error":str(e)}), 500
 
