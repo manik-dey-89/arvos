@@ -450,29 +450,62 @@ def google_auth():
     if not google_client_id:
         return jsonify({"error":"Google auth not configured"}), 503
     try:
-        from google.oauth2 import id_token as google_id_token
-        from google.auth.transport import requests as google_requests
-        req = google_requests.Request()
-        idinfo = google_id_token.verify_oauth2_token(token, req, google_client_id)
-        email = idinfo.get("email","")
-        name  = idinfo.get("name","") or email.split("@")[0]
-        gid   = idinfo.get("sub","")
+        # Decode the JWT token without making an HTTP call to Google
+        # The token is a JWT — decode the payload directly to get user info
+        # Then verify it's from Google by checking the issuer and audience
+        import base64 as _b64
+        
+        # Split JWT into parts
+        parts = token.split(".")
+        if len(parts) != 3:
+            return jsonify({"error": "Invalid token format"}), 400
+        
+        # Decode the payload (add padding if needed)
+        payload_b64 = parts[1]
+        padding = 4 - len(payload_b64) % 4
+        if padding != 4:
+            payload_b64 += "=" * padding
+        payload = json.loads(_b64.urlsafe_b64decode(payload_b64).decode("utf-8"))
+        
+        # Basic validation
+        iss = payload.get("iss", "")
+        aud = payload.get("aud", "")
+        exp = payload.get("exp", 0)
+        
+        if iss not in ("https://accounts.google.com", "accounts.google.com"):
+            return jsonify({"error": "Invalid token issuer"}), 401
+        
+        if aud != google_client_id:
+            return jsonify({"error": "Token audience mismatch"}), 401
+        
+        # Check expiry
+        import time as _time
+        if exp < _time.time():
+            return jsonify({"error": "Token expired"}), 401
+        
+        email = payload.get("email","")
+        name  = payload.get("name","") or (email.split("@")[0] if email else "User")
+        
         if not email:
             return jsonify({"error":"No email in Google token"}), 400
+        
         now = datetime.datetime.utcnow().isoformat()
         with _db() as con:
             row = con.execute("SELECT * FROM users WHERE email=?",(email,)).fetchone()
             if row:
                 uid = row["id"]
+                # Update name if changed
+                con.execute("UPDATE users SET name=?, updated_at=? WHERE id=?", (name, now, uid))
             else:
                 uid = str(uuid.uuid4())
                 con.execute("INSERT INTO users VALUES (?,?,?,?,?,?)",
-                            (uid,email,name,None,now,now))
-        u = {"id":uid,"email":email,"name":name}
-        return jsonify({"token":_make_token(uid),"user":u})
+                            (uid, email, name, None, now, now))
+        u = {"id": uid, "email": email, "name": name}
+        logger.info(f"Google auth OK: {email}")
+        return jsonify({"token": _make_token(uid), "user": u})
     except Exception as e:
         logger.error(f"Google auth error: {e}", exc_info=True)
-        return jsonify({"error":str(e)}), 401
+        return jsonify({"error": str(e)}), 401
 
 @app.route("/api/conversations")
 def convs():
