@@ -293,10 +293,18 @@ def _groq_sync(messages, model=None):
             json_data={"model": model, "messages": messages, "stream": False, "max_tokens": 1024},
             headers=headers, timeout=60)
         if r.status_code == 429 and model == GROQ_MODEL:
-            # Too large — retry with truncated messages and fallback model
             return _groq_sync(_truncate_messages(messages), model="allam-2-7b")
         if r.is_success:
-            return r.json()["choices"][0]["message"]["content"].strip()
+            try:
+                data = r.json()
+                # Check it's a valid completion response
+                choices = data.get("choices", [])
+                if choices:
+                    return choices[0]["message"]["content"].strip()
+                elif data.get("error"):
+                    logger.error(f"Groq API error: {data['error']}")
+            except Exception as parse_err:
+                logger.error(f"Groq response parse error: {parse_err} — body: {r.text[:200]}")
     except Exception as e:
         logger.error(f"Groq sync: {e}")
     return ""
@@ -747,6 +755,21 @@ def new_conv():
         con.execute("INSERT INTO conversations VALUES (?,?,?,?,?)",
                     (cid,uid,d.get("title","New Conversation"),now,now))
     return jsonify({"id":cid})
+
+@app.route("/api/conversations/cleanup", methods=["POST"])
+def cleanup_convs():
+    """Remove empty conversations (no messages) for the current user."""
+    uid = _uid()
+    try:
+        with _db() as con:
+            con.execute("""
+                DELETE FROM conversations
+                WHERE user_id=?
+                AND id NOT IN (SELECT DISTINCT conversation_id FROM messages WHERE conversation_id IS NOT NULL)
+            """, (uid,))
+        return jsonify({"success": True})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
 
 @app.route("/api/conversations/<cid>")
 def get_conv(cid):
