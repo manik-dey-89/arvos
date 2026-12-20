@@ -800,6 +800,41 @@ interface AgentAppGridProps {
   onFilterChange: (q: string) => void
 }
 
+// Map app names to relevant emoji icons
+function getAppEmoji(name: string): string {
+  const n = name.toLowerCase()
+  if (n.includes('chrome') || n.includes('firefox') || n.includes('edge') || n.includes('browser')) return '🌐'
+  if (n.includes('code') || n.includes('visual studio') || n.includes('cursor') || n.includes('intellij') || n.includes('pycharm') || n.includes('webstorm')) return '💻'
+  if (n.includes('terminal') || n.includes('cmd') || n.includes('powershell') || n.includes('command prompt')) return '⌨️'
+  if (n.includes('spotify') || n.includes('music') || n.includes('itunes') || n.includes('media player') || n.includes('vlc')) return '🎵'
+  if (n.includes('discord') || n.includes('slack') || n.includes('teams') || n.includes('zoom') || n.includes('whatsapp') || n.includes('telegram')) return '💬'
+  if (n.includes('word') || n.includes('excel') || n.includes('powerpoint') || n.includes('outlook') || n.includes('office') || n.includes('notion')) return '📄'
+  if (n.includes('photoshop') || n.includes('illustrator') || n.includes('figma') || n.includes('paint') || n.includes('gimp') || n.includes('canva')) return '🎨'
+  if (n.includes('steam') || n.includes('game') || n.includes('epic') || n.includes('minecraft') || n.includes('valorant')) return '🎮'
+  if (n.includes('file') || n.includes('explorer') || n.includes('finder')) return '📁'
+  if (n.includes('calculator') || n.includes('calc')) return '🧮'
+  if (n.includes('camera') || n.includes('photo') || n.includes('gallery') || n.includes('lightroom')) return '📷'
+  if (n.includes('video') || n.includes('youtube') || n.includes('netflix') || n.includes('premiere') || n.includes('davinci')) return '🎬'
+  if (n.includes('note') || n.includes('memo') || n.includes('keep') || n.includes('obsidian')) return '📝'
+  if (n.includes('mail') || n.includes('gmail') || n.includes('thunderbird')) return '📧'
+  if (n.includes('python') || n.includes('node') || n.includes('git') || n.includes('docker') || n.includes('anaconda')) return '⚙️'
+  if (n.includes('antivirus') || n.includes('defender') || n.includes('security') || n.includes('firewall')) return '🛡️'
+  if (n.includes('bluetooth') || n.includes('wifi') || n.includes('network') || n.includes('vpn')) return '📡'
+  if (n.includes('clock') || n.includes('calendar') || n.includes('alarm') || n.includes('timer')) return '⏰'
+  if (n.includes('map') || n.includes('gps') || n.includes('location')) return '🗺️'
+  if (n.includes('store') || n.includes('shop') || n.includes('market')) return '🛒'
+  if (n.includes('control panel') || n.includes('settings') || n.includes('system')) return '⚙️'
+  if (n.includes('recycle') || n.includes('cleanup') || n.includes('cleaner')) return '🗑️'
+  if (n.includes('phone') || n.includes('dialer')) return '📞'
+  if (n.includes('translate') || n.includes('language')) return '🌍'
+  if (n.includes('pdf') || n.includes('acrobat') || n.includes('reader')) return '📑'
+  if (n.includes('zip') || n.includes('winrar') || n.includes('7zip') || n.includes('archive')) return '🗜️'
+  if (n.includes('database') || n.includes('sql') || n.includes('mongodb')) return '🗄️'
+  if (n.includes('help') || n.includes('support') || n.includes('manual')) return '❓'
+  if (n.includes('update') || n.includes('install') || n.includes('setup') || n.includes('uninstall')) return '🔧'
+  return '🖥️'
+}
+
 export function AgentAppGrid({ apps, onLaunch, launchingPath, launchStatus, filterQuery, onFilterChange }: AgentAppGridProps) {
   const filtered = apps.filter(a => a.name.toLowerCase().includes(filterQuery.toLowerCase()))
   return (
@@ -837,9 +872,9 @@ export function AgentAppGrid({ apps, onLaunch, launchingPath, launchStatus, filt
                       <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                       <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
                     </svg>
-                  ) : app.icon ? (
-                    <img src={app.icon} alt="" className="w-7 h-7 object-contain" />
-                  ) : '???'}
+                  ) : (
+                    <span>{getAppEmoji(app.name)}</span>
+                  )}
                 </div>
                 <span className="text-xs text-white leading-tight truncate w-full">{app.name}</span>
               </button>

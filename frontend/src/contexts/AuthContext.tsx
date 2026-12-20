@@ -50,7 +50,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       })
         .then(r => r.json())
         .then(d => {
-          if (d.authenticated && d.user) {
+          if (d.user) {
             setState({ user: d.user, token: saved, loading: false, isGuest: false })
           } else {
             localStorage.removeItem('arvos_token')
