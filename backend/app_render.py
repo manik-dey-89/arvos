@@ -702,6 +702,40 @@ def astro():
         {"role":"user","content":f"Give a birth chart reading for {name} born on {dob}."}])
     return jsonify({"reading":r,"name":name})
 
+@app.route("/api/reverse")
+def reverse_geocode():
+    """Reverse geocode lat/lon to place name."""
+    lat = request.args.get("lat","")
+    lon = request.args.get("lon","")
+    if not lat or not lon:
+        return jsonify({"error":"lat and lon required"}), 400
+    owm_key = os.getenv("OPENWEATHERMAP_API_KEY","")
+    try:
+        if owm_key:
+            r = _get("https://api.openweathermap.org/geo/1.0/reverse",
+                     params={"lat": lat, "lon": lon, "limit": 1, "appid": owm_key},
+                     timeout=8)
+            if r.is_success:
+                data = r.json()
+                if data:
+                    x = data[0]
+                    name = f"{x['name']}, {x.get('state','')} {x.get('country','')}".strip(", ")
+                    return jsonify({"name": name, "lat": float(lat), "lon": float(lon)})
+        # Fallback to Nominatim
+        r = _get("https://nominatim.openstreetmap.org/reverse",
+                 params={"lat": lat, "lon": lon, "format": "json", "zoom": 10},
+                 headers={"User-Agent": "ARVOS/1.0"}, timeout=8)
+        if r.is_success:
+            data = r.json()
+            addr = data.get("address", {})
+            city = addr.get("city") or addr.get("town") or addr.get("village") or addr.get("county","")
+            country = addr.get("country","")
+            name = f"{city}, {country}".strip(", ") or data.get("display_name","")
+            return jsonify({"name": name, "lat": float(lat), "lon": float(lon)})
+        return jsonify({"name": f"{lat},{lon}", "lat": float(lat), "lon": float(lon)})
+    except Exception as e:
+        return jsonify({"name": f"{lat},{lon}", "lat": float(lat), "lon": float(lon)})
+
 @app.route("/api/geocode")
 def geocode():
     q = request.args.get("q","")
@@ -799,8 +833,7 @@ out center 20;
                 resp = _post(
                     endpoint,
                     data={"data": query},
-                    timeout=20,
-                    verify=False,  # Python 3.10.0 SSL recursion bug workaround
+                    timeout=20,  # Python 3.10.0 SSL recursion bug workaround
                     headers={"User-Agent": "ARVOS/1.0", "Accept": "application/json"}
                 )
                 if resp.is_success:
@@ -815,7 +848,7 @@ out center 20;
                 params={"q": cat, "format": "json", "limit": 15,
                         "viewbox": f"{lo-0.05},{la+0.05},{lo+0.05},{la-0.05}",
                         "bounded": 1},
-                timeout=10, verify=False,
+                timeout=10,
                 headers={"User-Agent": "ARVOS/1.0"})
             if nr.is_success:
                 nom_results = []
