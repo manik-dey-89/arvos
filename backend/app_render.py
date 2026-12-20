@@ -45,23 +45,23 @@ def _post(url, json_data=None, data=None, headers=None, timeout=15):
 class _CurlResp:
     """Minimal response wrapper for curl output."""
     def __init__(self, body_bytes):
-        self.content = body_bytes
-        self.text = body_bytes.decode("utf-8", errors="replace") if body_bytes else ""
+        self.content = body_bytes or b""
+        self.text = self.content.decode("utf-8", errors="replace")
+        self.headers = {}
+        # Always succeed if we got any response bytes
+        self.is_success = len(self.content) > 0
+        self.ok = self.is_success
+        self.status_code = 200 if self.is_success else 500
         try:
             self._json = json.loads(self.text)
-            self.status_code = 200
-            self.is_success = True
-            self.ok = True
         except Exception:
             self._json = None
-            self.status_code = 500
-            self.is_success = False
-            self.ok = False
-        self.headers = {}
+
     def json(self):
         if self._json is not None:
             return self._json
         raise ValueError(f"Not JSON: {self.text[:200]}")
+
     def iter_lines(self):
         for line in self.text.splitlines():
             if line.strip():
