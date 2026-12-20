@@ -766,11 +766,31 @@ export function AgentConnectionPanel({ pairingToken, loadingToken, onCheckConnec
         </li>
         <li className="flex gap-2">
           <span className="text-cyan-400 font-bold flex-shrink-0">3.</span>
-          <span>Run: <code className="text-cyan-300 bg-slate-800 px-1 rounded">pip install websockets</code></span>
+          <span>Open <strong>Command Prompt</strong> (press <code className="text-cyan-300 bg-slate-800 px-1 rounded">Win+R</code> → type <code className="text-cyan-300 bg-slate-800 px-1 rounded">cmd</code> → Enter), then navigate to your Downloads folder:</span>
         </li>
         <li className="flex gap-2 flex-col">
           <div className="flex gap-2">
-            <span className="text-cyan-400 font-bold flex-shrink-0">4.</span>
+            <span className="text-cyan-400 font-bold flex-shrink-0"></span>
+          </div>
+          <div className="ml-4 p-2 bg-slate-900/80 border border-cyan-500/20 rounded-lg font-mono text-xs text-green-300 select-all">
+            cd %USERPROFILE%\Downloads
+          </div>
+        </li>
+        <li className="flex gap-2">
+          <span className="text-cyan-400 font-bold flex-shrink-0">4.</span>
+          <span>Install the required package:</span>
+        </li>
+        <li className="flex gap-2 flex-col">
+          <div className="flex gap-2">
+            <span className="text-cyan-400 font-bold flex-shrink-0"></span>
+          </div>
+          <div className="ml-4 p-2 bg-slate-900/80 border border-cyan-500/20 rounded-lg font-mono text-xs text-green-300 select-all">
+            pip install websockets
+          </div>
+        </li>
+        <li className="flex gap-2 flex-col">
+          <div className="flex gap-2">
+            <span className="text-cyan-400 font-bold flex-shrink-0">5.</span>
             <span>Run the agent with your token:</span>
           </div>
           {loadingToken ? (
