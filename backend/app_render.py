@@ -836,410 +836,62 @@ def nearby():
     lon = request.args.get("lon", "0")
     cat = request.args.get("category", "hospital")
     radius = request.args.get("radius", "5000")
-
     try:
         la, lo = float(lat), float(lon)
-        rad = min(int(float(radius)), 10000)  # cap at 10km
-
-        # Map frontend category names to OSM amenity/shop tags
-        cat_map = {
-            "hospital":    'amenity~"hospital|clinic|doctors"',
-            "pharmacy":    'amenity="pharmacy"',
-            "police":      'amenity="police"',
-            "fire_station":'amenity="fire_station"',
-            "restaurant":  'amenity~"restaurant|cafe|fast_food"',
-            "grocery":     'shop~"supermarket|grocery|convenience"',
-            "fuel":        'amenity="fuel"',
-            "bank":        'amenity~"bank|atm"',
-            "airport":     'aeroway~"aerodrome|airport"',
-            "school":      'amenity~"school|university|college"',
-            "hotel":       'tourism~"hotel|motel|hostel|guest_house"',
-            "bus_stop":    'highway="bus_stop"',
-            "railway":     'railway~"station|halt"',
-        }
-
-        osm_filter = cat_map.get(cat, f'amenity="{cat}"')
-
-        # Overpass API query — finds real POIs around the coordinates
-        query = f"""
-[out:json][timeout:15];
-(
-  node[{osm_filter}](around:{rad},{la},{lo});
-  way[{osm_filter}](around:{rad},{la},{lo});
-);
-out center 20;
-"""
-        # Try multiple Overpass endpoints for reliability
-        overpass_endpoints = [
-            "https://overpass-api.de/api/interpreter",
-            "https://lz4.overpass-api.de/api/interpreter",
-            "https://z.overpass-api.de/api/interpreter",
-        ]
-        resp = None
-        for endpoint in overpass_endpoints:
-            try:
-                # Use curl directly with --data-urlencode to handle special chars
-                result = subprocess.run(
-                    ["curl", "-s", "-k", "--max-time", "20",
-                     "-X", "POST", endpoint,
-                     "--data-urlencode", f"data={query}"],
-                    capture_output=True, timeout=25
-                )
-                if result.returncode == 0 and result.stdout:
-                    try:
-                        parsed = json.loads(result.stdout.decode("utf-8", errors="replace"))
-                        resp = parsed
-                        break
-                    except Exception:
-                        continue
-            except Exception:
-                continue
-
-        if not resp or not isinstance(resp, dict):
-            # Final fallback: Nominatim simple search
-            nr = _get(
-                "https://nominatim.openstreetmap.org/search",
-                params={"q": cat, "format": "json", "limit": 15,
-                        "viewbox": f"{lo-0.05},{la+0.05},{lo+0.05},{la-0.05}",
-                        "bounded": 1},
-                timeout=10,
-                headers={"User-Agent": "ARVOS/1.0"})
-            if nr.is_success:
-                nom_results = []
-                for x in nr.json()[:15]:
-                    r_lat, r_lon = float(x["lat"]), float(x["lon"])
-                    dlat = (r_lat - la) * 111000
-                    dlon = (r_lon - lo) * 111000 * 0.85
-                    dist = int((dlat**2 + dlon**2) ** 0.5)
-                    nom_results.append({
-                        "name": x.get("display_name","").split(",")[0],
-                        "lat": r_lat, "lon": r_lon,
-                        "address": x.get("display_name",""),
-                        "phone": "", "website": "", "distance": dist, "tags": {}
-                    })
-                nom_results.sort(key=lambda x: x["distance"])
-                return jsonify({"results": nom_results, "source": "nominatim", "count": len(nom_results)})
+        rad = min(int(float(radius)), 10000)
+        cat_search = {
+            "hospital": "hospital",
+            "pharmacy": "pharmacy",
+            "police": "police station",
+            "fire_station": "fire station",
+            "restaurant": "restaurant",
+            "grocery": "supermarket",
+            "fuel": "petrol station",
+            "bank": "bank",
+            "airport": "airport",
+            "school": "school",
+            "hotel": "hotel",
+            "bus_stop": "bus stop",
+            "railway": "railway station",
+        }.get(cat, cat)
+        delta = rad / 111000
+        r = _get(
+            "https://nominatim.openstreetmap.org/search",
+            params={
+                "q": cat_search,
+                "format": "json",
+                "limit": 20,
+                "viewbox": f"{lo-delta},{la+delta},{lo+delta},{la-delta}",
+                "bounded": 1,
+                "addressdetails": 1,
+            },
+            headers={"User-Agent": "ARVOS/1.0"},
+            timeout=15,
+        )
+        if not r.is_success:
             return jsonify({"error": "Location service unavailable"}), 500
-
-        elements = resp.get("elements", [])
+        items = r.json()
         results = []
-        for el in elements[:20]:
-            tags = el.get("tags", {})
-            name = tags.get("name") or tags.get("name:en") or cat.title()
-            # Get coordinates — nodes have lat/lon directly, ways have center
-            if el.get("type") == "node":
-                r_lat, r_lon = el.get("lat", la), el.get("lon", lo)
-            else:
-                center = el.get("center", {})
-                r_lat, r_lon = center.get("lat", la), center.get("lon", lo)
-
-            # Calculate rough distance in meters
+        for x in items[:20]:
+            r_lat, r_lon = float(x["lat"]), float(x["lon"])
             dlat = (r_lat - la) * 111000
             dlon = (r_lon - lo) * 111000 * 0.85
             dist = int((dlat**2 + dlon**2) ** 0.5)
-
+            name = x.get("display_name","").split(",")[0] or cat_search.title()
             results.append({
-                "name":    name,
-                "lat":     r_lat,
-                "lon":     r_lon,
-                "address": tags.get("addr:full") or tags.get("addr:street", ""),
-                "phone":   tags.get("phone") or tags.get("contact:phone", ""),
-                "website": tags.get("website") or tags.get("contact:website", ""),
+                "name": name,
+                "lat": r_lat,
+                "lon": r_lon,
+                "address": x.get("display_name",""),
+                "phone": "",
+                "website": "",
                 "distance": dist,
-                "tags":    {k: v for k, v in tags.items() if k in ("opening_hours","operator","brand")},
+                "tags": {},
             })
-
-        # Sort by distance
         results.sort(key=lambda x: x["distance"])
-
-        return jsonify({"results": results, "source": "overpass", "count": len(results)})
-
+        return jsonify({"results": results, "source": "nominatim", "count": len(results)})
     except Exception as e:
         logger.error(f"Nearby error: {e}", exc_info=True)
         return jsonify({"error": str(e)}), 500
 
-@app.route("/api/apps/launch", methods=["POST"])
-def launch(): return jsonify({"error":"Not available on cloud"}), 501
 
-@app.route("/api/apps/discover", methods=["POST"])
-def discover(): return jsonify({"found":False})
-
-@app.route("/api/files/scan", methods=["POST"])
-def scan():
-    if "file" not in request.files:
-        return jsonify({"error": "No file uploaded"}), 400
-    f = request.files["file"]
-    filename = f.filename or "file"
-    ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
-    question = (request.form.get("question") or "").strip()
-
-    try:
-        content = ""
-        mime = ""
-
-        if ext in ("txt", "csv", "md", "py", "js", "ts", "json", "xml", "html", "css"):
-            raw_bytes = f.read()
-            content = raw_bytes.decode("utf-8", errors="ignore")
-            mime = "text/plain"
-
-        elif ext == "pdf":
-            try:
-                import io
-                raw = f.read()
-                try:
-                    import PyPDF2
-                    reader = PyPDF2.PdfReader(io.BytesIO(raw))
-                    content = "\n".join(
-                        page.extract_text() or "" for page in reader.pages
-                    )
-                except ImportError:
-                    content = raw.decode("utf-8", errors="ignore")[:5000]
-            except Exception as e:
-                content = f"Could not extract PDF text: {e}"
-            mime = "application/pdf"
-
-        elif ext in ("docx",):
-            try:
-                import io
-                from docx import Document
-                doc = Document(io.BytesIO(f.read()))
-                content = "\n".join(p.text for p in doc.paragraphs if p.text.strip())
-                mime = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-            except ImportError:
-                content = "DOCX parsing requires python-docx"
-            except Exception as e:
-                content = f"Could not extract DOCX: {e}"
-
-        elif ext in ("jpg", "jpeg", "png", "gif", "webp", "bmp"):
-            import base64
-            img_b64 = base64.b64encode(f.read()).decode()
-            mime = f"image/{ext}"
-            prompt = question or "Describe this image in detail."
-            summary = _groq_sync([
-                {"role": "system", "content": "You are an image analysis assistant."},
-                {"role": "user", "content": f"An image file named '{filename}' was uploaded. {prompt} Provide a helpful description based on the filename and any context clues."}
-            ])
-            words = summary.split()
-            return jsonify({
-                "filename":       filename,
-                "extracted_text": f"[Image file: {filename}]",
-                "content":        f"[Image file: {filename}]",
-                "summary":        summary,
-                "mime_type":      mime,
-                "type":           ext,
-                "char_count":     len(summary),
-                "word_count":     len(words),
-                "size":           len(img_b64),
-                "metadata":       {"type": "image", "format": ext},
-                "success":        True,
-            })
-        else:
-            # Try to read as text anyway
-            try:
-                content = f.read().decode("utf-8", errors="ignore")
-                mime = "text/plain"
-            except Exception:
-                return jsonify({"error": f"Unsupported file type: .{ext}"}), 400
-
-        if not content.strip():
-            return jsonify({"error": "Could not extract text from file — file may be empty or encrypted"}), 400
-
-        # Truncate for Groq context limit
-        truncated = content[:6000] if len(content) > 6000 else content
-
-        # Build prompt
-        if question:
-            prompt_text = f"File: {filename}\n\nContent:\n{truncated}\n\nQuestion: {question}"
-        else:
-            prompt_text = (
-                f"Analyze this document from '{filename}'.\n"
-                f"Provide:\n1) Brief overview (2-3 sentences)\n"
-                f"2) Key points (max 5 bullets)\n"
-                f"3) Any important data or findings\n\n"
-                f"Content:\n{truncated}"
-            )
-
-        summary = _groq_sync([
-            {"role": "system", "content": "You are a document analysis assistant. Be concise and accurate."},
-            {"role": "user",   "content": prompt_text}
-        ])
-
-        words = truncated.split()
-        return jsonify({
-            "filename":       filename,
-            "extracted_text": truncated,
-            "content":        truncated,
-            "summary":        summary or "Could not generate summary.",
-            "mime_type":      mime,
-            "type":           ext,
-            "char_count":     len(truncated),
-            "word_count":     len(words),
-            "size":           len(content),
-            "metadata":       {"extension": ext, "total_chars": len(content)},
-            "success":        True,
-        })
-
-    except Exception as e:
-        logger.error(f"File scan error: {e}", exc_info=True)
-        return jsonify({"error": str(e)}), 500
-
-@app.route("/api/folders", methods=["GET","POST","DELETE"])
-def folders(): return jsonify({"folders":[]})
-
-@app.route("/api/session", methods=["POST","GET"])
-def session(): return jsonify({"session_id":str(uuid.uuid4())})
-
-@app.route("/api/spotify/auth-url")
-def sp_auth(): return jsonify({"url":"","error":"Spotify not configured on cloud"})
-
-@app.route("/api/spotify/<path:p>", methods=["GET","POST","PUT"])
-def sp_stub(p): return jsonify({"error":"Spotify not configured on cloud"}), 503
-
-# ── Companion Agent Routes ────────────────────────────────────────────────────
-
-@app.route('/api/agent/status')
-def agent_status():
-    uid = _uid()
-    with _agent_lock:
-        sess = _agent_sessions.get(uid)
-    if sess:
-        return jsonify({
-            'connected': True,
-            'connected_at': sess['connected_at'].isoformat() if sess.get('connected_at') else None,
-            'app_count': len(sess.get('apps', [])),
-        })
-    return jsonify({'connected': False})
-
-@app.route('/api/agent/pair', methods=['POST'])
-def agent_pair():
-    uid = _uid()
-    if uid == 'guest':
-        return jsonify({'error': 'Authentication required'}), 401
-    token = _agent_token(uid)
-    server_url = request.host_url.replace('http://', 'wss://').replace('https://', 'wss://').rstrip('/')
-    return jsonify({'token': token, 'server': server_url + '/ws/agent', 'user_id': uid})
-
-@app.route('/api/agent/apps')
-def agent_apps():
-    uid = _uid()
-    if uid == 'guest':
-        return jsonify({'error': 'Authentication required'}), 401
-    with _agent_lock:
-        sess = _agent_sessions.get(uid)
-    if not sess:
-        return jsonify({'error': 'Agent not connected'}), 503
-    # Request fresh app list
-    ws = sess.get('ws')
-    try:
-        ws.send(json.dumps({'type': 'list_apps'}))
-    except Exception:
-        pass
-    # Wait up to 10s for apps to populate
-    for _ in range(20):
-        time.sleep(0.5)
-        with _agent_lock:
-            s = _agent_sessions.get(uid)
-        if s and s.get('apps'):
-            return jsonify({'apps': s['apps'], 'count': len(s['apps'])})
-    with _agent_lock:
-        s = _agent_sessions.get(uid)
-    return jsonify({'apps': s.get('apps', []) if s else [], 'count': 0})
-
-@app.route('/api/agent/launch', methods=['POST'])
-def agent_launch():
-    uid = _uid()
-    if uid == 'guest':
-        return jsonify({'error': 'Authentication required'}), 401
-    d = request.get_json(force=True) or {}
-    path = d.get('path', '')
-    app_name = d.get('name', '')
-    if not path:
-        return jsonify({'error': 'path required'}), 400
-    with _agent_lock:
-        sess = _agent_sessions.get(uid)
-    if not sess:
-        return jsonify({'error': 'Agent not connected'}), 503
-    req_id = str(uuid.uuid4())
-    result_holder = {}
-    result_event = threading.Event()
-    with _agent_lock:
-        if uid in _agent_sessions:
-            if '_pending' not in _agent_sessions[uid]:
-                _agent_sessions[uid]['_pending'] = {}
-            _agent_sessions[uid]['_pending'][req_id] = {'event': result_event, 'result': result_holder}
-    try:
-        sess['ws'].send(json.dumps({'type': 'launch', 'id': req_id, 'path': path}))
-    except Exception as e:
-        return jsonify({'error': f'Send failed: {e}'}), 500
-    result_event.wait(timeout=10)
-    if result_holder.get('success') is True:
-        return jsonify({'success': True, 'name': app_name})
-    return jsonify({'success': False, 'error': result_holder.get('error', 'Timeout or unknown error')}), 500
-
-@sock.route('/ws/agent')
-def ws_agent(ws):
-    # Step 1: wait for auth message
-    try:
-        raw = ws.receive(timeout=15)
-    except Exception:
-        return
-    if not raw:
-        return
-    try:
-        msg = json.loads(raw)
-    except Exception:
-        return
-    if msg.get('type') != 'auth':
-        ws.send(json.dumps({'type': 'auth_fail', 'error': 'First message must be auth'}))
-        return
-    token = msg.get('token', '')
-    uid = _user_id_for_token(token)
-    if not uid:
-        ws.send(json.dumps({'type': 'auth_fail', 'error': 'Invalid token'}))
-        return
-    ws.send(json.dumps({'type': 'auth_ok', 'user_id': uid}))
-    # Register session
-    with _agent_lock:
-        _agent_sessions[uid] = {
-            'ws': ws,
-            'apps': [],
-            'connected_at': datetime.datetime.utcnow(),
-            'token': token,
-            '_pending': {},
-        }
-    logger.info(f'[Agent] Connected: user={uid}')
-    try:
-        while True:
-            try:
-                raw = ws.receive(timeout=60)
-            except Exception:
-                break
-            if raw is None:
-                break
-            try:
-                msg = json.loads(raw)
-            except Exception:
-                continue
-            mtype = msg.get('type')
-            if mtype == 'apps':
-                with _agent_lock:
-                    if uid in _agent_sessions:
-                        _agent_sessions[uid]['apps'] = msg.get('apps', [])
-            elif mtype == 'launch_result':
-                req_id = msg.get('id')
-                with _agent_lock:
-                    pending = _agent_sessions.get(uid, {}).get('_pending', {})
-                    if req_id in pending:
-                        pending[req_id]['result']['success'] = msg.get('success', False)
-                        pending[req_id]['result']['error'] = msg.get('error', '')
-                        pending[req_id]['event'].set()
-            elif mtype == 'pong':
-                pass
-    finally:
-        with _agent_lock:
-            _agent_sessions.pop(uid, None)
-        logger.info(f'[Agent] Disconnected: user={uid}')
-
-if __name__ == "__main__":
-    port = int(os.environ.get("PORT", 5000))
-    app.run(host="0.0.0.0", port=port, debug=False)
