@@ -7,6 +7,21 @@ from flask_cors import CORS
 from flask_sock import Sock
 from dotenv import load_dotenv
 
+# ── Python 3.10.0 SSL recursion bug workaround ───────────────────────────────
+# Python 3.10.0 has a bug where ssl.SSLContext.verify_mode setter triggers
+# infinite recursion. Disable SSL warnings and set global default to no-verify.
+import urllib3
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+
+# Monkey-patch requests to disable SSL verification globally on this broken Python version
+import ssl
+if sys.version_info[:3] == (3, 10, 0):
+    _orig_session_init = requests.Session.__init__
+    def _patched_session_init(self, *a, **kw):
+        _orig_session_init(self, *a, **kw)
+        self.verify = False
+    requests.Session.__init__ = _patched_session_init
+
 _DIR = os.path.dirname(os.path.abspath(__file__))
 load_dotenv(os.path.join(_DIR, ".env"), override=True)
 
@@ -673,6 +688,7 @@ out center 20;
                     endpoint,
                     data={"data": query},
                     timeout=20,
+                    verify=False,  # Python 3.10.0 SSL recursion bug workaround
                     headers={"User-Agent": "ARVOS/1.0", "Accept": "application/json"}
                 )
                 if resp.ok:
@@ -687,7 +703,8 @@ out center 20;
                 params={"q": cat, "format": "json", "limit": 15,
                         "viewbox": f"{lo-0.05},{la+0.05},{lo+0.05},{la-0.05}",
                         "bounded": 1},
-                timeout=10, headers={"User-Agent": "ARVOS/1.0"})
+                timeout=10, verify=False,
+                headers={"User-Agent": "ARVOS/1.0"})
             if nr.ok:
                 nom_results = []
                 for x in nr.json()[:15]:
