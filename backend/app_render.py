@@ -9,6 +9,11 @@ from dotenv import load_dotenv
 import urllib3
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
+# Use httpx for all outbound HTTP calls — it uses its own TLS stack
+# and bypasses Python's broken ssl.SSLContext on Render's OpenSSL build.
+import httpx
+_hx = httpx.Client(verify=False, timeout=30)
+
 _DIR = os.path.dirname(os.path.abspath(__file__))
 load_dotenv(os.path.join(_DIR, ".env"), override=True)
 
@@ -120,18 +125,17 @@ def _groq_stream(messages, model=None):
     headers = {"Authorization": f"Bearer {GROQ_KEY}", "Content-Type": "application/json"}
     payload = {"model": model, "messages": messages, "stream": True, "max_tokens": 1024}
     try:
-        with requests.post(GROQ_URL, json=payload, headers=headers, stream=True, timeout=60) as r:
+        with _hx.stream("POST", GROQ_URL, json=payload, headers=headers, timeout=60) as r:
             if r.status_code == 429:
-                # Request too large — retry with smaller model or truncated messages
                 if model == GROQ_MODEL:
                     yield from _groq_stream(_truncate_messages(messages), model="allam-2-7b")
                     return
-                yield f" [Groq rate limit: {r.text[:100]}]"; return
+                yield f" [Groq rate limit]"; return
             if r.status_code != 200:
                 yield f" [Groq {r.status_code}: {r.text[:100]}]"; return
             for line in r.iter_lines():
                 if not line: continue
-                d = line.decode() if isinstance(line, bytes) else line
+                d = line if isinstance(line, str) else line.decode()
                 if not d.startswith("data:"): continue
                 raw = d[5:].strip()
                 if raw == "[DONE]": break
@@ -148,13 +152,13 @@ def _groq_sync(messages, model=None):
         model = GROQ_MODEL
     headers = {"Authorization": f"Bearer {GROQ_KEY}", "Content-Type": "application/json"}
     try:
-        r = requests.post(GROQ_URL,
+        r = _hx.post(GROQ_URL,
             json={"model": model, "messages": messages, "stream": False, "max_tokens": 1024},
             headers=headers, timeout=60)
         if r.status_code == 429 and model == GROQ_MODEL:
             # Too large — retry with truncated messages and fallback model
             return _groq_sync(_truncate_messages(messages), model="allam-2-7b")
-        if r.ok:
+        if r.is_success:
             return r.json()["choices"][0]["message"]["content"].strip()
     except Exception as e:
         logger.error(f"Groq sync: {e}")
@@ -180,10 +184,10 @@ def _should_search(msg):
 def _search(query):
     if not NEWS_KEY: return ""
     try:
-        r = requests.get("https://newsapi.org/v2/everything",
+        r = _hx.get("https://newsapi.org/v2/everything",
             params={"q": query, "pageSize": 3, "sortBy": "relevancy", "apiKey": NEWS_KEY},
             timeout=10)
-        if r.ok:
+        if r.is_success:
             arts = r.json().get("articles", [])[:3]
             lines = ["[WEB SEARCH RESULTS]"]
             for i, a in enumerate(arts, 1):
@@ -269,21 +273,21 @@ def weather():
         return jsonify({"error":"Weather API key not configured"}), 503
     try:
         # Get current weather from OpenWeatherMap
-        wr = requests.get(
+        wr = _hx.get(
             "https://api.openweathermap.org/data/2.5/weather",
             params={"lat": lat, "lon": lon, "appid": owm_key, "units": "metric"},
             timeout=10)
-        if not wr.ok:
+        if not wr.is_success:
             return jsonify({"error": f"Weather API error {wr.status_code}"}), 500
         wd = wr.json()
 
         # Get forecast
-        fr = requests.get(
+        fr = _hx.get(
             "https://api.openweathermap.org/data/2.5/forecast",
             params={"lat": lat, "lon": lon, "appid": owm_key, "units": "metric", "cnt": 40},
             timeout=10)
         forecast = []
-        if fr.ok:
+        if fr.is_success:
             fd = fr.json()
             seen_dates = set()
             for item in fd.get("list", []):
@@ -302,11 +306,11 @@ def weather():
         if not place:
             # Use OWM reverse geocoding for accurate city name
             try:
-                rg = requests.get(
+                rg = _hx.get(
                     "https://api.openweathermap.org/geo/1.0/reverse",
                     params={"lat": lat, "lon": lon, "limit": 1, "appid": owm_key},
                     timeout=8)
-                if rg.ok and rg.json():
+                if rg.is_success and rg.json():
                     rx = rg.json()[0]
                     place = f"{rx['name']}, {rx.get('country','')}"
             except Exception:
@@ -336,10 +340,10 @@ def weather_search():
     q = request.args.get("q","")
     if not q: return jsonify({"error":"q required"}), 400
     try:
-        r = requests.get(f"https://nominatim.openstreetmap.org/search?q={q}&format=json&limit=5",
+        r = _hx.get(f"https://nominatim.openstreetmap.org/search?q={q}&format=json&limit=5",
                          timeout=10, headers={"User-Agent":"ARVOS/1.0"})
         return jsonify({"results":[{"name":x.get("display_name",""),
-            "lat":float(x["lat"]),"lon":float(x["lon"])} for x in r.json()[:5]] if r.ok else []})
+            "lat":float(x["lat"]),"lon":float(x["lon"])} for x in r.json()[:5]] if r.is_success else []})
     except Exception as e:
         return jsonify({"error":str(e)}), 500
 
@@ -352,9 +356,9 @@ def news():
         params = {"apiKey":NEWS_KEY,"pageSize":20,"language":"en"}
         if q: params["q"] = q
         else: params["category"] = cat
-        r = requests.get(f"https://newsapi.org/v2/{'everything' if q else 'top-headlines'}",
+        r = _hx.get(f"https://newsapi.org/v2/{'everything' if q else 'top-headlines'}",
                          params=params, timeout=10)
-        if not r.ok: return jsonify({"error":f"News API {r.status_code}"}), 500
+        if not r.is_success: return jsonify({"error":f"News API {r.status_code}"}), 500
         arts = [{"id":str(uuid.uuid4()),"title":a.get("title",""),
                  "description":a.get("description",""),"source":a.get("source",{}).get("name",""),
                  "publishedAt":a.get("publishedAt",""),"url":a.get("url",""),
@@ -371,9 +375,9 @@ def yt():
     if not YT_KEY: return jsonify({"videos":[], "results":[]})
     max_results = request.args.get("max_results", 10, type=int)
     try:
-        r = requests.get("https://www.googleapis.com/youtube/v3/search",
+        r = _hx.get("https://www.googleapis.com/youtube/v3/search",
             params={"part":"snippet","q":q,"maxResults":max_results,"type":"video","key":YT_KEY}, timeout=10)
-        items = r.json().get("items",[]) if r.ok else []
+        items = r.json().get("items",[]) if r.is_success else []
         videos = [{
             "videoId":    i.get("id",{}).get("videoId",""),
             "title":      i.get("snippet",{}).get("title",""),
@@ -572,8 +576,8 @@ def gen_image():
                    f"?width={width}&height={height}&nologo=true&seed={seed}&enhance=true")
 
             # Download the image and return as base64 so chat can display it
-            img_resp = requests.get(url, timeout=30)
-            if img_resp.ok and img_resp.headers.get("content-type","").startswith("image"):
+            img_resp = _hx.get(url, timeout=30)
+            if img_resp.is_success and img_resp.headers.get("content-type","").startswith("image"):
                 b64 = base64.b64encode(img_resp.content).decode()
                 mime = img_resp.headers.get("content-type","image/jpeg").split(";")[0]
                 data_url = f"data:{mime};base64,{b64}"
@@ -622,11 +626,11 @@ def geocode():
     try:
         # Use OpenWeatherMap geocoding — much more accurate for city names
         if owm_key:
-            r = requests.get(
+            r = _hx.get(
                 "https://api.openweathermap.org/geo/1.0/direct",
                 params={"q": q, "limit": 5, "appid": owm_key},
                 timeout=10)
-            if r.ok and r.json():
+            if r.is_success and r.json():
                 results = [
                     {
                         "lat": float(x["lat"]),
@@ -639,11 +643,11 @@ def geocode():
                 return jsonify({"results": results})
 
         # Fallback to Nominatim
-        r = requests.get(
+        r = _hx.get(
             "https://nominatim.openstreetmap.org/search",
             params={"q": q, "format": "json", "limit": 5, "addressdetails": 1},
             timeout=10, headers={"User-Agent":"ARVOS/1.0"})
-        data = r.json() if r.ok else []
+        data = r.json() if r.is_success else []
         results = [
             {
                 "lat": float(x["lat"]),
@@ -707,28 +711,28 @@ out center 20;
         resp = None
         for endpoint in overpass_endpoints:
             try:
-                resp = requests.post(
+                resp = _hx.post(
                     endpoint,
                     data={"data": query},
                     timeout=20,
                     verify=False,  # Python 3.10.0 SSL recursion bug workaround
                     headers={"User-Agent": "ARVOS/1.0", "Accept": "application/json"}
                 )
-                if resp.ok:
+                if resp.is_success:
                     break
             except Exception:
                 continue
 
-        if not resp or not resp.ok:
+        if not resp or not resp.is_success:
             # Final fallback: Nominatim simple search
-            nr = requests.get(
+            nr = _hx.get(
                 f"https://nominatim.openstreetmap.org/search",
                 params={"q": cat, "format": "json", "limit": 15,
                         "viewbox": f"{lo-0.05},{la+0.05},{lo+0.05},{la-0.05}",
                         "bounded": 1},
                 timeout=10, verify=False,
                 headers={"User-Agent": "ARVOS/1.0"})
-            if nr.ok:
+            if nr.is_success:
                 nom_results = []
                 for x in nr.json()[:15]:
                     r_lat, r_lon = float(x["lat"]), float(x["lon"])
