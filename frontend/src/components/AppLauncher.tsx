@@ -400,6 +400,8 @@ export function AppLauncher({ addNotification }: AppLauncherProps) {
       )}
 
       {/* ── Header + Search bar ─────────────────────────────────────────── */}
+      {/* On deployed site: only show localhost UI when agent is connected (agent UI handles everything else) */}
+      <div className={isDeployed ? 'hidden' : ''}>
       <div className="glass-morphism p-5 rounded-xl">
         <h3 className="text-lg font-semibold mb-3 text-purple-300">Application Launcher</h3>
 
@@ -710,6 +712,8 @@ export function AppLauncher({ addNotification }: AppLauncherProps) {
           )}
         </div>
       </div>
+      {/* End of localhost-only launcher UI */}
+      </div>
     </div>
   )
 }
@@ -738,7 +742,7 @@ export function AgentConnectionPanel({ pairingToken, loadingToken, onCheckConnec
         <li>
           Run the agent with your pairing token:
           {loadingToken ? (
-            <span className="ml-2 text-slate-500">Loading token�</span>
+            <span className="ml-2 text-slate-500">Loading token�</span>
           ) : pairingToken ? (
             <div className="mt-2 p-2 bg-slate-800/60 rounded-lg font-mono text-xs text-green-300 break-all">
               python agent.py --token {pairingToken} --server wss://arvos-backend.onrender.com
@@ -784,7 +788,7 @@ export function AgentAppGrid({ apps, onLaunch, launchingPath, launchStatus, filt
           type="text"
           value={filterQuery}
           onChange={e => onFilterChange(e.target.value)}
-          placeholder="Filter apps�"
+          placeholder="Filter apps�"
           className="px-3 py-1.5 glass-input rounded-lg text-sm w-40"
         />
       </div>
