@@ -5,7 +5,7 @@ services:
     runtime: python
     rootDir: backend
     buildCommand: chmod +x build.sh && ./build.sh
-    startCommand: gunicorn wsgi:app --bind 0.0.0.0:$PORT --workers 1 --timeout 120
+    startCommand: gunicorn wsgi:app --bind 0.0.0.0:$PORT --workers 1 --worker-class gevent --timeout 120
     envVars:
       - key: GROQ_API_KEY
         sync: false          # set manually in Render dashboard
