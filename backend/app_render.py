@@ -8,39 +8,14 @@ from flask_sock import Sock
 from dotenv import load_dotenv
 
 # ── SSL recursion fix for Python 3.10.x on Render ────────────────────────────
-# Python 3.10.x on Render's OpenSSL build has a bug where ssl.SSLContext
-# property setters (minimum_version, maximum_version, verify_mode) trigger
-# infinite recursion. Patch urllib3 to skip setting minimum_version.
-import sys as _sys
-try:
-    import urllib3.util.ssl_ as _urllib3_ssl
-    _orig_create = _urllib3_ssl.create_urllib3_context
+# The ssl.SSLContext property setters (verify_mode, minimum_version) trigger
+# infinite recursion on Python 3.10.x with certain OpenSSL builds on Render.
+# Increasing the recursion limit to 10000 gives enough depth for the SSL
+# handshake to complete without hitting the default 1000 limit.
+sys.setrecursionlimit(10000)
 
-    def _patched_create_urllib3_context(ssl_version=None, cert_reqs=None,
-                                         options=None, ciphers=None,
-                                         ssl_minimum_version=None,
-                                         ssl_maximum_version=None):
-        import ssl as _ssl_mod
-        # Create a basic context without setting minimum_version
-        ctx = _ssl_mod.SSLContext(_ssl_mod.PROTOCOL_TLS_CLIENT)
-        ctx.check_hostname = False
-        ctx.verify_mode = _ssl_mod.CERT_NONE
-        return ctx
-
-    _urllib3_ssl.create_urllib3_context = _patched_create_urllib3_context
-
-    # Also patch the connection module if it imports directly
-    try:
-        import urllib3.connection as _urllib3_conn
-        if hasattr(_urllib3_conn, 'create_urllib3_context'):
-            _urllib3_conn.create_urllib3_context = _patched_create_urllib3_context
-    except Exception:
-        pass
-
-    import urllib3
-    urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
-except Exception as _ssl_patch_err:
-    pass
+import urllib3
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 _DIR = os.path.dirname(os.path.abspath(__file__))
 load_dotenv(os.path.join(_DIR, ".env"), override=True)
@@ -466,6 +441,42 @@ def me():
         return jsonify({"user":dict(row)})
     except Exception as e:
         return jsonify({"error":str(e)}), 500
+
+@app.route("/api/auth/google", methods=["POST","OPTIONS"])
+def google_auth():
+    if request.method == "OPTIONS":
+        return jsonify({}), 200
+    data  = request.get_json(force=True) or {}
+    token = data.get("token","").strip()
+    if not token:
+        return jsonify({"error":"Google token required"}), 400
+    google_client_id = os.getenv("GOOGLE_CLIENT_ID","")
+    if not google_client_id:
+        return jsonify({"error":"Google auth not configured"}), 503
+    try:
+        from google.oauth2 import id_token as google_id_token
+        from google.auth.transport import requests as google_requests
+        req = google_requests.Request()
+        idinfo = google_id_token.verify_oauth2_token(token, req, google_client_id)
+        email = idinfo.get("email","")
+        name  = idinfo.get("name","") or email.split("@")[0]
+        gid   = idinfo.get("sub","")
+        if not email:
+            return jsonify({"error":"No email in Google token"}), 400
+        now = datetime.datetime.utcnow().isoformat()
+        with _db() as con:
+            row = con.execute("SELECT * FROM users WHERE email=?",(email,)).fetchone()
+            if row:
+                uid = row["id"]
+            else:
+                uid = str(uuid.uuid4())
+                con.execute("INSERT INTO users VALUES (?,?,?,?,?,?)",
+                            (uid,email,name,None,now,now))
+        u = {"id":uid,"email":email,"name":name}
+        return jsonify({"token":_make_token(uid),"user":u})
+    except Exception as e:
+        logger.error(f"Google auth error: {e}", exc_info=True)
+        return jsonify({"error":str(e)}), 401
 
 @app.route("/api/conversations")
 def convs():
