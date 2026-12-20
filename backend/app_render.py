@@ -806,10 +806,10 @@ def gen_image():
 
             # Download the image and return as base64 so chat can display it
             img_resp = _get(url, timeout=30)
-            if img_resp.is_success and img_resp.headers.get("content-type","").startswith("image"):
+            if img_resp.content and len(img_resp.content) > 1000:
+                # It's image data — encode as base64 regardless of content-type header
                 b64 = base64.b64encode(img_resp.content).decode()
-                mime = img_resp.headers.get("content-type","image/jpeg").split(";")[0]
-                data_url = f"data:{mime};base64,{b64}"
+                data_url = f"data:image/jpeg;base64,{b64}"
                 images.append({
                     "url":    url,
                     "b64":    data_url,
@@ -818,7 +818,7 @@ def gen_image():
                     "height": height,
                 })
             else:
-                # Fallback: return URL only (image will be blank in chat but visible in panel)
+                # Fallback: return URL only
                 images.append({
                     "url":    url,
                     "b64":    url,

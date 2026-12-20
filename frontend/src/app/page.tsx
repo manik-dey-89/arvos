@@ -714,6 +714,13 @@ function VoiceAssistantPage({ addNotification }: { addNotification: (msg: string
     if (voiceRecognition) {
       startRecFn()
     }
+    // Unlock TTS on HTTPS deployed sites — requires a user gesture
+    // Speaking a silent utterance here primes the audio context
+    if (window.speechSynthesis) {
+      const unlock = new SpeechSynthesisUtterance('')
+      unlock.volume = 0
+      window.speechSynthesis.speak(unlock)
+    }
     toast('Listening — speak naturally, pause to submit', { icon:'🎙️', duration:2500 })
   }, [stopMicFn, startRecFn, voiceEnabled, voiceRecognition, addNotification])
 
