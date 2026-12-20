@@ -226,7 +226,7 @@ def _groq_sync(messages, model=None):
     headers = {"Authorization": f"Bearer {GROQ_KEY}", "Content-Type": "application/json"}
     try:
         r = _post(GROQ_URL,
-            json={"model": model, "messages": messages, "stream": False, "max_tokens": 1024},
+            json_data={"model": model, "messages": messages, "stream": False, "max_tokens": 1024},
             headers=headers, timeout=60)
         if r.status_code == 429 and model == GROQ_MODEL:
             # Too large — retry with truncated messages and fallback model
