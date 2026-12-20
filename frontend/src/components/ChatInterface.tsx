@@ -544,7 +544,7 @@ export function ChatInterface({ addNotification }: ChatInterfaceProps) {
             {/* Messages */}
             <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
               <AnimatePresence initial={false}>
-                {messages.map(msg => (
+                {messages.filter(msg => msg && msg.role).map(msg => (
                   <motion.div key={msg.id}
                     initial={{ opacity:0, y:20, scale:0.95 }}
                     animate={{ opacity:1, y:0, scale:1 }}

@@ -87,7 +87,9 @@ CORS(app, origins="*", supports_credentials=False,
 
 @app.after_request
 def add_cors_headers(resp):
-    resp.headers["Access-Control-Allow-Origin"] = "*"
+    origin = request.headers.get("Origin", "*")
+    resp.headers["Access-Control-Allow-Origin"] = origin
+    resp.headers["Access-Control-Allow-Credentials"] = "true"
     resp.headers["Access-Control-Allow-Headers"] = "Content-Type,Authorization"
     resp.headers["Access-Control-Allow-Methods"] = "GET,POST,PUT,DELETE,OPTIONS,PATCH"
     return resp
@@ -96,8 +98,10 @@ def add_cors_headers(resp):
 def handle_options():
     if request.method == "OPTIONS":
         from flask import make_response
+        origin = request.headers.get("Origin", "*")
         resp = make_response("", 204)
-        resp.headers["Access-Control-Allow-Origin"] = "*"
+        resp.headers["Access-Control-Allow-Origin"] = origin
+        resp.headers["Access-Control-Allow-Credentials"] = "true"
         resp.headers["Access-Control-Allow-Methods"] = "GET,POST,PUT,DELETE,OPTIONS,PATCH"
         resp.headers["Access-Control-Allow-Headers"] = "Content-Type,Authorization"
         return resp
