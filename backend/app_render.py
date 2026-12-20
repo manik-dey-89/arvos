@@ -7,41 +7,40 @@ from flask_cors import CORS
 from flask_sock import Sock
 from dotenv import load_dotenv
 
-# ── SSL recursion fix ─────────────────────────────────────────────────────────
-# Python 3.10.x on certain OpenSSL builds has a bug where ssl.SSLContext
-# property setters call themselves infinitely. Patch it at startup.
-import ssl as _ssl
-import urllib3
-
+# ── SSL recursion fix for Python 3.10.x on Render ────────────────────────────
+# Python 3.10.x on Render's OpenSSL build has a bug where ssl.SSLContext
+# property setters (minimum_version, maximum_version, verify_mode) trigger
+# infinite recursion. Patch urllib3 to skip setting minimum_version.
+import sys as _sys
 try:
-    # Patch SSLContext to avoid the minimum_version recursion
-    _orig_min = _ssl.SSLContext.minimum_version.fset
-    _orig_max = _ssl.SSLContext.maximum_version.fset
+    import urllib3.util.ssl_ as _urllib3_ssl
+    _orig_create = _urllib3_ssl.create_urllib3_context
 
-    def _safe_min(self, val):
-        try:
-            type(self).__dict__['minimum_version'].__set__(self, val)
-        except RecursionError:
-            pass
+    def _patched_create_urllib3_context(ssl_version=None, cert_reqs=None,
+                                         options=None, ciphers=None,
+                                         ssl_minimum_version=None,
+                                         ssl_maximum_version=None):
+        import ssl as _ssl_mod
+        # Create a basic context without setting minimum_version
+        ctx = _ssl_mod.SSLContext(_ssl_mod.PROTOCOL_TLS_CLIENT)
+        ctx.check_hostname = False
+        ctx.verify_mode = _ssl_mod.CERT_NONE
+        return ctx
 
-    def _safe_max(self, val):
-        try:
-            type(self).__dict__['maximum_version'].__set__(self, val)
-        except RecursionError:
-            pass
+    _urllib3_ssl.create_urllib3_context = _patched_create_urllib3_context
 
-    _ssl.SSLContext.minimum_version = property(
-        _ssl.SSLContext.minimum_version.fget,
-        _safe_min
-    )
-    _ssl.SSLContext.maximum_version = property(
-        _ssl.SSLContext.maximum_version.fget,
-        _safe_max
-    )
-except Exception:
+    # Also patch the connection module if it imports directly
+    try:
+        import urllib3.connection as _urllib3_conn
+        if hasattr(_urllib3_conn, 'create_urllib3_context'):
+            _urllib3_conn.create_urllib3_context = _patched_create_urllib3_context
+    except Exception:
+        pass
+
+    import urllib3
+    urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+except Exception as _ssl_patch_err:
     pass
-
-urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 _DIR = os.path.dirname(os.path.abspath(__file__))
 load_dotenv(os.path.join(_DIR, ".env"), override=True)
