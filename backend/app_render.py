@@ -830,21 +830,27 @@ out center 20;
         resp = None
         for endpoint in overpass_endpoints:
             try:
-                resp = _post(
-                    endpoint,
-                    data={"data": query},
-                    timeout=20,  # Python 3.10.0 SSL recursion bug workaround
-                    headers={"User-Agent": "ARVOS/1.0", "Accept": "application/json"}
+                # Use curl directly with --data-urlencode to handle special chars
+                result = subprocess.run(
+                    ["curl", "-s", "-k", "--max-time", "20",
+                     "-X", "POST", endpoint,
+                     "--data-urlencode", f"data={query}"],
+                    capture_output=True, timeout=25
                 )
-                if resp.is_success:
-                    break
+                if result.returncode == 0 and result.stdout:
+                    try:
+                        parsed = json.loads(result.stdout.decode("utf-8", errors="replace"))
+                        resp = parsed
+                        break
+                    except Exception:
+                        continue
             except Exception:
                 continue
 
-        if not resp or not resp.is_success:
+        if not resp or not isinstance(resp, dict):
             # Final fallback: Nominatim simple search
             nr = _get(
-                f"https://nominatim.openstreetmap.org/search",
+                "https://nominatim.openstreetmap.org/search",
                 params={"q": cat, "format": "json", "limit": 15,
                         "viewbox": f"{lo-0.05},{la+0.05},{lo+0.05},{la-0.05}",
                         "bounded": 1},
@@ -867,7 +873,7 @@ out center 20;
                 return jsonify({"results": nom_results, "source": "nominatim", "count": len(nom_results)})
             return jsonify({"error": "Location service unavailable"}), 500
 
-        elements = resp.json().get("elements", [])
+        elements = resp.get("elements", [])
         results = []
         for el in elements[:20]:
             tags = el.get("tags", {})
