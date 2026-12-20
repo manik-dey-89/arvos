@@ -6,14 +6,6 @@ from flask import Flask, request, jsonify, Response
 from flask_cors import CORS
 from flask_sock import Sock
 from dotenv import load_dotenv
-
-# ── SSL recursion fix for Python 3.10.x on Render ────────────────────────────
-# The ssl.SSLContext property setters (verify_mode, minimum_version) trigger
-# infinite recursion on Python 3.10.x with certain OpenSSL builds on Render.
-# Increasing the recursion limit to 10000 gives enough depth for the SSL
-# handshake to complete without hitting the default 1000 limit.
-sys.setrecursionlimit(10000)
-
 import urllib3
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
