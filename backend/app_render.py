@@ -242,10 +242,21 @@ def weather():
                         "precipitation": int(item.get("pop", 0) * 100),
                     })
 
-        place = name or wd.get("name","") or f"{lat:.2f},{lon:.2f}"
-        sys_info = wd.get("sys", {})
-        if sys_info.get("country"):
-            place = f"{wd.get('name','')}, {sys_info['country']}"
+        place = name
+        if not place:
+            # Use OWM reverse geocoding for accurate city name
+            try:
+                rg = requests.get(
+                    "https://api.openweathermap.org/geo/1.0/reverse",
+                    params={"lat": lat, "lon": lon, "limit": 1, "appid": owm_key},
+                    timeout=8)
+                if rg.ok and rg.json():
+                    rx = rg.json()[0]
+                    place = f"{rx['name']}, {rx.get('country','')}"
+            except Exception:
+                pass
+        if not place:
+            place = f"{wd.get('name','')}, {wd.get('sys',{}).get('country','')}"
 
         return jsonify({
             "location":    place,
@@ -457,10 +468,30 @@ def geocode():
     q = request.args.get("q","")
     if not q:
         return jsonify({"error":"q required"}), 400
+    owm_key = os.getenv("OPENWEATHERMAP_API_KEY","")
     try:
+        # Use OpenWeatherMap geocoding — much more accurate for city names
+        if owm_key:
+            r = requests.get(
+                "https://api.openweathermap.org/geo/1.0/direct",
+                params={"q": q, "limit": 5, "appid": owm_key},
+                timeout=10)
+            if r.ok and r.json():
+                results = [
+                    {
+                        "lat": float(x["lat"]),
+                        "lon": float(x["lon"]),
+                        "name": f"{x['name']}, {x.get('state','')} {x.get('country','')}".strip(", "),
+                        "display_name": f"{x['name']}, {x.get('state','')} {x.get('country','')}".strip(", "),
+                    }
+                    for x in r.json()[:5]
+                ]
+                return jsonify({"results": results})
+
+        # Fallback to Nominatim
         r = requests.get(
             "https://nominatim.openstreetmap.org/search",
-            params={"q": q, "format": "json", "limit": 5},
+            params={"q": q, "format": "json", "limit": 5, "addressdetails": 1},
             timeout=10, headers={"User-Agent":"ARVOS/1.0"})
         data = r.json() if r.ok else []
         results = [
