@@ -283,6 +283,67 @@ def health():
 def ping():
     return jsonify({"status":"ok","timestamp":time.time()})
 
+# ── Companion Agent REST endpoints ────────────────────────────────────────────
+@app.route("/api/agent/pair", methods=["POST","OPTIONS"])
+def agent_pair():
+    """Generate a deterministic pairing token for the logged-in user."""
+    uid = _uid()
+    if uid == "guest":
+        return jsonify({"error": "Login required to get pairing token"}), 401
+    token = hmac.new(JWT_SECRET.encode(), (uid + "agent").encode(), hashlib.sha256).hexdigest()[:32]
+    return jsonify({"token": token, "user_id": uid})
+
+@app.route("/api/agent/status")
+def agent_status():
+    """Check if the current user has a companion agent connected."""
+    uid = _uid()
+    with _agent_lock:
+        sess = _agent_sessions.get(uid)
+        connected = sess is not None
+        app_count = len(sess.get("apps", [])) if sess else 0
+    return jsonify({"connected": connected, "app_count": app_count})
+
+@app.route("/api/agent/apps")
+def agent_apps():
+    """Get installed apps from the user's connected companion agent."""
+    uid = _uid()
+    if uid == "guest":
+        return jsonify({"apps": []})
+    with _agent_lock:
+        sess = _agent_sessions.get(uid)
+        apps = sess.get("apps", []) if sess else []
+    return jsonify({"apps": apps})
+
+@app.route("/api/agent/launch", methods=["POST"])
+def agent_launch():
+    """Send a launch command to the user's companion agent."""
+    uid = _uid()
+    if uid == "guest":
+        return jsonify({"error": "Not authenticated"}), 401
+    d = request.get_json(force=True) or {}
+    path = d.get("path", "")
+    if not path:
+        return jsonify({"error": "path required"}), 400
+    with _agent_lock:
+        sess = _agent_sessions.get(uid)
+    if not sess:
+        return jsonify({"error": "Agent not connected. Run the companion agent on your PC."}), 503
+    # Validate path is in the allowlist
+    allowed_paths = {a.get("path") for a in sess.get("apps", [])}
+    if path not in allowed_paths:
+        return jsonify({"error": "App not in allowed list"}), 403
+    # Send launch command via WebSocket
+    ws = sess.get("ws")
+    if not ws:
+        return jsonify({"error": "Agent connection lost"}), 503
+    try:
+        import uuid as _uuid
+        req_id = str(_uuid.uuid4())[:8]
+        ws.send(json.dumps({"type": "launch", "id": req_id, "path": path}))
+        return jsonify({"success": True, "request_id": req_id})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
 @app.route("/api/datetime")
 def dt():
     now = datetime.datetime.utcnow()
