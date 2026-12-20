@@ -66,6 +66,7 @@ export default function Home() {
   const [expandedSection, setExpandedSection] = useState<string | null>(null)
   const [authModalOpen, setAuthModalOpen] = useState(false)
   const [authMode, setAuthMode]       = useState<'login' | 'signup' | 'face-enroll'>('login')
+  const [backendStatus, setBackendStatus] = useState<'connected'|'disconnected'|'connecting'>('connecting')
 
   const { settings } = useSettings()
 
@@ -81,6 +82,40 @@ export default function Home() {
     setAuthModalOpen(true)
   }
 
+  // ── Backend status ping ──────────────────────────────────────
+  useEffect(() => {
+    let retryCount = 0
+    const checkBackend = async () => {
+      try {
+        const controller = new AbortController()
+        const tid = setTimeout(() => controller.abort(), 5000)
+        const r = await fetch(`${API_URL}/api/ping`, { signal: controller.signal })
+        clearTimeout(tid)
+        if (r.ok) {
+          setBackendStatus('connected')
+          retryCount = 0
+          return
+        }
+      } catch {
+        // ping failed — try /api/health as secondary probe
+      }
+      try {
+        const controller2 = new AbortController()
+        const tid2 = setTimeout(() => controller2.abort(), 5000)
+        const r2 = await fetch(`${API_URL}/api/health`, { signal: controller2.signal })
+        clearTimeout(tid2)
+        if (r2.ok) { setBackendStatus('connected'); retryCount = 0; return }
+      } catch {
+        // both probes failed
+      }
+      retryCount++
+      setBackendStatus(retryCount >= 2 ? 'disconnected' : 'connecting')
+    }
+    checkBackend()
+    const id = setInterval(checkBackend, 30000)
+    return () => clearInterval(id)
+  }, [])
+
   useEffect(() => {
     const check = () => setIsMobile(window.innerWidth < 768)
     check()
@@ -94,7 +129,7 @@ export default function Home() {
         <Sidebar
           activeTab={activeTab} setActiveTab={setActiveTab}
           isOpen={sidebarOpen} onToggle={() => setSidebarOpen(v => !v)}
-          isMobile={isMobile} status="connected"
+          isMobile={isMobile} status={backendStatus}
         />
         <main className="flex-1 flex flex-col min-w-0">
           <Header activeTab={activeTab} onMenuClick={() => setSidebarOpen(v => !v)} isMobile={isMobile} onOpenAuth={openAuth} />
@@ -827,6 +862,15 @@ function VoiceAssistantPage({ addNotification }: { addNotification: (msg: string
                   <span className="flex items-center gap-1 text-[10px] text-green-400">
                     <Volume2 className="w-3 h-3 animate-pulse"/>speaking
                   </span>
+                )}
+                {!isSpeaking && response && (
+                  <button
+                    onClick={() => speak(response.trim())}
+                    className="flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-green-500/15 border border-green-500/25 text-green-300 hover:bg-green-500/25 transition-colors"
+                    title="Read aloud"
+                  >
+                    <Volume2 className="w-3 h-3"/>🔊 Speak
+                  </button>
                 )}
               </div>
               <p className="text-slate-200 leading-relaxed whitespace-pre-wrap">{response}</p>

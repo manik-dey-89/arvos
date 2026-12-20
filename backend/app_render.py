@@ -279,6 +279,10 @@ def health():
     return jsonify({"status":"healthy","version":"render-v2","platform":sys.platform,
                     "groq": bool(GROQ_KEY), "ts": datetime.datetime.utcnow().isoformat()})
 
+@app.route("/api/ping")
+def ping():
+    return jsonify({"status":"ok","timestamp":time.time()})
+
 @app.route("/api/datetime")
 def dt():
     now = datetime.datetime.utcnow()
@@ -501,13 +505,30 @@ def login():
 
 @app.route("/api/auth/me")
 def me():
-    uid = _uid()
-    if uid == "guest": return jsonify({"error":"Not authenticated"}), 401
+    auth = request.headers.get("Authorization","")
+    if not auth.startswith("Bearer "):
+        return jsonify({"error":"Not authenticated"}), 401
+    try:
+        claims = pyjwt.decode(auth[7:], JWT_SECRET, algorithms=["HS256"])
+    except Exception:
+        return jsonify({"error":"Not authenticated"}), 401
+    uid = claims.get("sub","")
+    if not uid or uid == "guest":
+        return jsonify({"error":"Not authenticated"}), 401
     try:
         with _db() as con:
             row = con.execute("SELECT id,email,name FROM users WHERE id=?",(uid,)).fetchone()
-        if not row: return jsonify({"error":"Not found"}), 404
-        return jsonify({"user":dict(row)})
+        if row:
+            return jsonify({"user":dict(row)})
+        # JWT is valid but the user row is missing (DB was reset on Render restart).
+        # Auto-recreate from the JWT claims so the session survives.
+        email = claims.get("email") or f"{uid}@arvos.local"
+        name  = claims.get("name") or claims.get("email","").split("@")[0] or "User"
+        now   = datetime.datetime.utcnow().isoformat()
+        with _db() as con:
+            con.execute("INSERT OR IGNORE INTO users VALUES (?,?,?,?,?,?)",
+                        (uid, email, name, None, now, now))
+        return jsonify({"user":{"id":uid,"email":email,"name":name}})
     except Exception as e:
         return jsonify({"error":str(e)}), 500
 
@@ -608,8 +629,17 @@ def get_conv(cid):
         msgs = con.execute(
             "SELECT * FROM messages WHERE conversation_id=? ORDER BY created_at",(cid,)).fetchall()
     # Filter out any rows missing required fields to prevent frontend TypeError
-    valid = [dict(m) for m in msgs if m and m["role"] and m["content"] is not None]
-    return jsonify({"messages": valid})
+    result = []
+    for m in msgs:
+        if not (m and m["role"] and m["content"] is not None):
+            continue
+        d = dict(m)
+        # Decode [image]<b64> stored content back into separate image_data field
+        if d.get("content","").startswith("[image]"):
+            d["image_data"] = d["content"][7:]
+            d["content"] = ""
+        result.append(d)
+    return jsonify({"messages": result})
 
 @app.route("/api/conversations/<cid>/messages", methods=["POST"])
 def add_conv_message(cid):
@@ -661,22 +691,34 @@ def add_conv_message(cid):
             ai_response = "I'm having trouble responding right now. Please try again."
 
         # Save both messages to DB
+        # When image_data is provided, store it encoded in content as [image]<b64>
+        user_content_db = msg
+        if image_data:
+            user_content_db = f"[image]{image_data}"
+
         user_mid = str(uuid.uuid4())
         asst_mid = str(uuid.uuid4())
         with _db() as con:
             con.execute("INSERT OR IGNORE INTO messages VALUES (?,?,?,?,?)",
-                        (user_mid, cid, "user", msg, now))
+                        (user_mid, cid, "user", user_content_db, now))
             con.execute("INSERT OR IGNORE INTO messages VALUES (?,?,?,?,?)",
                         (asst_mid, cid, "assistant", ai_response, now))
             con.execute("UPDATE conversations SET updated_at=? WHERE id=?", (now, cid))
 
         source = "web" if search_ctx else "ai"
+
+        # Build user message dict — expose image_data separately so the
+        # frontend can render it as <img> rather than raw base64 text.
+        user_msg_dict: dict = {
+            "id": user_mid, "role": "user", "content": msg,
+            "source": "user", "created_at": now,
+            "conversation_id": cid,
+        }
+        if image_data:
+            user_msg_dict["image_data"] = image_data
+
         return jsonify({
-            "user_message": {
-                "id": user_mid, "role": "user", "content": msg,
-                "source": "user", "created_at": now,
-                "conversation_id": cid,
-            },
+            "user_message": user_msg_dict,
             "assistant_message": {
                 "id": asst_mid, "role": "assistant", "content": ai_response,
                 "source": source, "created_at": now,
@@ -792,6 +834,117 @@ def gen_image():
         "images":          images,
         "enhanced_prompt": full_prompt,
         "errors":          errors,
+    })
+
+@app.route("/api/files/scan", methods=["POST","OPTIONS"])
+def files_scan():
+    """Extract text from an uploaded file and return an AI summary."""
+    if request.method == "OPTIONS":
+        return jsonify({}), 200
+    if 'file' not in request.files:
+        return jsonify({"error": "No file provided"}), 400
+    f = request.files['file']
+    if not f.filename:
+        return jsonify({"error": "Empty filename"}), 400
+
+    filename = f.filename
+    mime_type = f.content_type or "application/octet-stream"
+    raw = f.read()
+
+    extracted_text = ""
+    metadata: dict = {}
+    error_msg = None
+
+    try:
+        if mime_type == "text/plain" or filename.endswith(".txt"):
+            extracted_text = raw.decode("utf-8", errors="replace")
+        elif mime_type in ("application/pdf",) or filename.lower().endswith(".pdf"):
+            try:
+                import io
+                # Try pypdf2 / pypdf
+                try:
+                    from pypdf import PdfReader
+                    reader = PdfReader(io.BytesIO(raw))
+                    metadata["pages"] = len(reader.pages)
+                    extracted_text = "\n".join(
+                        p.extract_text() or "" for p in reader.pages
+                    )
+                except ImportError:
+                    try:
+                        from PyPDF2 import PdfReader
+                        reader = PdfReader(io.BytesIO(raw))
+                        metadata["pages"] = len(reader.pages)
+                        extracted_text = "\n".join(
+                            p.extract_text() or "" for p in reader.pages
+                        )
+                    except ImportError:
+                        extracted_text = "[PDF extraction not available — pypdf not installed]"
+            except Exception as pdf_err:
+                extracted_text = f"[PDF extraction failed: {pdf_err}]"
+        elif mime_type in ("application/vnd.openxmlformats-officedocument.wordprocessingml.document",) \
+                or filename.lower().endswith(".docx"):
+            try:
+                import io
+                from docx import Document as DocxDoc
+                doc = DocxDoc(io.BytesIO(raw))
+                extracted_text = "\n".join(p.text for p in doc.paragraphs)
+                metadata["paragraphs"] = len(doc.paragraphs)
+            except ImportError:
+                extracted_text = "[DOCX extraction not available — python-docx not installed]"
+            except Exception as docx_err:
+                extracted_text = f"[DOCX extraction failed: {docx_err}]"
+        elif mime_type in (
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "application/vnd.ms-excel",
+        ) or filename.lower().endswith((".xlsx", ".xls")):
+            try:
+                import io
+                import openpyxl
+                wb = openpyxl.load_workbook(io.BytesIO(raw), read_only=True, data_only=True)
+                rows_out = []
+                for sheet in wb.worksheets:
+                    rows_out.append(f"[Sheet: {sheet.title}]")
+                    for row in sheet.iter_rows(values_only=True):
+                        rows_out.append("\t".join(str(c) if c is not None else "" for c in row))
+                extracted_text = "\n".join(rows_out)
+                metadata["sheets"] = len(wb.worksheets)
+            except ImportError:
+                extracted_text = "[XLSX extraction not available — openpyxl not installed]"
+            except Exception as xlsx_err:
+                extracted_text = f"[XLSX extraction failed: {xlsx_err}]"
+        elif mime_type.startswith("image/") or filename.lower().endswith((".jpg",".jpeg",".png",".gif",".webp")):
+            import base64 as _b64
+            b64 = _b64.b64encode(raw).decode()
+            extracted_text = f"[Image: {filename}] (base64 encoded, {len(raw)} bytes)"
+            metadata["image_b64"] = f"data:{mime_type};base64,{b64}"
+        else:
+            extracted_text = "[Unsupported file type]"
+    except Exception as e:
+        error_msg = str(e)
+        extracted_text = ""
+
+    if error_msg:
+        return jsonify({"error": error_msg}), 500
+
+    char_count = len(extracted_text)
+    word_count = len(extracted_text.split()) if extracted_text else 0
+
+    # Generate AI summary for text-based content
+    summary = ""
+    if extracted_text and not extracted_text.startswith("["):
+        summary = _groq_sync([
+            {"role": "system", "content": "You are a helpful assistant that summarizes documents concisely."},
+            {"role": "user", "content": f"Summarize this document in 3-5 sentences:\n\n{extracted_text[:3000]}"},
+        ])
+
+    return jsonify({
+        "mime_type":      mime_type,
+        "file_name":      filename,
+        "char_count":     char_count,
+        "word_count":     word_count,
+        "extracted_text": extracted_text[:5000],
+        "summary":        summary,
+        "metadata":       metadata,
     })
 
 @app.route("/api/astrology", methods=["POST"])
